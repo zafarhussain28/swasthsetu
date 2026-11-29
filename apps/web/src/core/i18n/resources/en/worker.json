@@ -1,4 +1,12 @@
 {
+  "pwa": {
+    "update_available": "App update ready — apply when not inside a visit.",
+    "apply_update": "Update now",
+    "dismiss_update": "Later"
+  },
+  "nav": {
+    "aria_label": "Worker navigation"
+  },
   "home": {
     "title": "Worker workspace",
     "new_visit": "New patient visit",
@@ -7,6 +15,167 @@
     "vitals_pulse": "Pulse",
     "vitals_spo2": "Oxygen level",
     "vitals_temp": "Temperature",
-    "vitals_rr": "Breathing rate"
+    "vitals_rr": "Breathing rate",
+    "patients_cached": "Saved patients",
+    "outbox_pending": "Pending sync"
+  },
+  "offline_pin": {
+    "unlock_title": "Offline PIN unlock",
+    "pin_label": "4–6 digit worker PIN",
+    "unlock_btn": "Unlock offline",
+    "days_left": "Offline window: {{days}} day(s) left",
+    "window_expired": "Offline window expired — sign in online.",
+    "locked": "Too many wrong PIN tries — sign in online to reset.",
+    "invalid_attempts": "Incorrect PIN. {{count}} attempt(s) left.",
+    "setup_label": "Set local 4–6 digit offline PIN",
+    "save_btn": "Save offline PIN",
+    "saved": "Offline PIN saved on this device.",
+    "invalid_format": "Enter 4 to 6 digits."
+  },
+  "patients": {
+    "existing_title": "Choose existing patient",
+    "empty": "No saved patients yet. Start a new visit to register.",
+    "start_visit": "Start visit"
+  },
+  "register": {
+    "title": "Register patient",
+    "name": "Full name",
+    "sex": "Sex",
+    "sex_f": "Female",
+    "sex_m": "Male",
+    "sex_o": "Other",
+    "preferred_lang": "Preferred language",
+    "lang_hi": "Hindi",
+    "lang_te": "Telugu",
+    "lang_en": "English",
+    "age": "Age",
+    "age_unit": "Unit",
+    "unit_years": "Years",
+    "unit_months": "Months",
+    "unit_days": "Days",
+    "village_search": "Find village",
+    "village_search_placeholder": "Type village or block",
+    "village": "Village",
+    "phone": "Phone number",
+    "phone_owner": "Phone belongs to",
+    "owner_self": "Patient",
+    "owner_family": "Family member",
+    "owner_asha": "ASHA worker",
+    "shared_phone": "Shared family or household phone",
+    "is_pregnant": "Currently pregnant",
+    "postpartum_weeks": "Weeks since delivery (if within 6 weeks)",
+    "allergies": "Known allergies (if any)",
+    "duplicates_title": "Possible existing patient match found",
+    "use_existing": "Use existing",
+    "validation_error": "Enter patient name and a valid age.",
+    "submit": "Save patient & continue"
+  },
+  "consent": {
+    "title": "Patient consent",
+    "script_lang_label": "Consent language",
+    "script_text": "Hello {{name}}, I am using SwasthSetu (a student care-coordination prototype, not a medical device) to record your symptoms and vital readings and share them with a doctor. Your audio and health details are private. Do you agree to continue?",
+    "prototype_note": "Decision support prototype only. Synthetic demo data.",
+    "read_aloud": "Read aloud",
+    "tts_unavailable": "Voice playback not supported on this device.",
+    "choice_agree": "Agree (care + voice recording)",
+    "choice_decline_recording": "Agree to care, decline voice recording",
+    "choice_decline_all": "Decline care recording",
+    "declined_title": "Consent declined",
+    "declined_body": "No health visit details were started. Offer regular health guidance or consult the nearest PHC."
+  },
+  "audio": {
+    "spoken_lang_label": "Spoken audio language",
+    "lang_hi": "Hindi",
+    "lang_te": "Telugu",
+    "lang_unknown": "Not sure",
+    "record_btn": "Record voice",
+    "stop_btn": "Stop",
+    "clips_count": "{{count}} / {{max}} clips",
+    "limit_reached": "Maximum {{max}} clips allowed per intake.",
+    "unsupported": "Audio recording is not available on this browser — use symptoms and danger signs below.",
+    "permission_denied": "Microphone permission blocked — use symptoms and danger signs below.",
+    "noisy_warning": "Background noise detected — move to a quieter spot or hold phone closer.",
+    "clip_label": "Voice clip {{index}}",
+    "delete_clip": "Delete clip"
+  },
+  "complaint": {
+    "symptoms_title": "Main symptoms",
+    "notes_label": "Short note (optional)",
+    "notes_placeholder": "Duration, medicine already taken, etc.",
+    "symptoms": {
+      "fever": "Fever",
+      "cough": "Cough",
+      "breathing_difficulty": "Trouble breathing",
+      "chest_pain": "Chest pain",
+      "abdominal_pain": "Belly pain",
+      "nausea_vomiting": "Vomiting / nausea",
+      "diarrhoea": "Loose stools",
+      "headache": "Headache",
+      "dizziness": "Dizziness",
+      "weakness_fatigue": "Weakness",
+      "injury": "Injury / wound",
+      "poor_feeding": "Not feeding well"
+    }
+  },
+  "danger": {
+    "instructions": "Ask each danger sign quickly and tap Yes, No, or Not sure.",
+    "pathway_neonate": "Newborn danger signs",
+    "pathway_child": "Child danger signs",
+    "pathway_older_child": "Older child warning signs",
+    "pathway_adult": "Adult danger signs",
+    "pathway_maternal": "Pregnancy / post-delivery danger signs",
+    "ans_yes": "Yes",
+    "ans_no": "No",
+    "ans_not_sure": "Not sure"
+  },
+  "vitals": {
+    "provisional_prefix": "Critical reading alert",
+    "verify_reading_notice": "Unusual vital reading detected — re-measure once if safe before transfer.",
+    "sbp_short": "Upper / Systolic",
+    "dbp_short": "Lower / Diastolic",
+    "on_oxygen": "Patient currently receiving oxygen",
+    "temp_unit": "Temperature unit",
+    "rr_helper": "Count breaths for 30 seconds and multiply by 2.",
+    "rr_start_timer": "Start 30s counter",
+    "rr_countdown": "{{sec}}s remaining...",
+    "rr_timer_done": "30s complete — double the count.",
+    "consciousness": "Consciousness (AVPU)",
+    "avpu_alert": "Alert (normal awake)",
+    "avpu_new_confusion": "New confusion",
+    "avpu_voice": "Responds to voice",
+    "avpu_pain": "Responds only to pain",
+    "avpu_unresponsive": "Unresponsive",
+    "not_measured": "Not measured",
+    "reason_label": "Reason not measured",
+    "nm_device_missing": "Device unavailable",
+    "nm_uncooperative": "Patient restless / unable",
+    "nm_refused": "Patient refused",
+    "nm_battery_dead": "Device battery empty"
+  },
+  "intake": {
+    "step_complaint": "Complaint & Voice",
+    "step_danger": "Danger Signs",
+    "step_vitals": "Vitals",
+    "step_review": "Review & Submit",
+    "edit_step": "Edit",
+    "clips_recorded": "{{count}} voice clip(s)",
+    "none_selected": "None selected"
+  },
+  "result": {
+    "reasons_title": "Why this result fired",
+    "no_alert_reasons": "No warning signs or critical vitals triggered.",
+    "show_all_reasons": "Show all {{count}} reasons",
+    "show_fewer_reasons": "Show top 5 reasons",
+    "protocol_title": "What to do next",
+    "protocol_RED": "Act immediately: call 108 or 112 and move the patient to the nearest emergency-capable facility while keeping airway clear.",
+    "protocol_YELLOW": "Arrange same-day doctor review and re-check vitals if symptoms change.",
+    "protocol_GREEN": "Continue routine care instructions and follow up if any danger sign appears.",
+    "emergency_actions_btn": "Open Emergency Actions (108 / 112)",
+    "reassess_hint": "Re-assess in 30 min if needed",
+    "finish_btn": "Done — Return home"
+  },
+  "emergency": {
+    "call_108_112": "Call Emergency Services: 108 / 112",
+    "pending_t050_notice": "Full offline Emergency Action Screen will be activated in T-050."
   }
 }

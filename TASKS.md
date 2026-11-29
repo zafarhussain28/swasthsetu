@@ -38,16 +38,16 @@ Rules: pick the first unchecked task whose dependencies are done. Tick only afte
 - [ ] T-037 🧑 Clinician reviews rules + scenarios → fill `reviewed_by`
 
 ## M3 — Worker PWA core (offline)
-- [ ] T-040 PWA setup (manifest, service worker precache incl. fonts, translations, facility seed)
-- [ ] T-041 Dexie schema + migrations + outbox + sync status store
-- [ ] T-042 Offline login (cached session + local PIN + max-offline window)
-- [ ] T-043 Patient registration + dedupe + offline-safe IDs
-- [ ] T-044 Consent screens in 3 languages (templates `_review: pending`)
-- [ ] T-045 Audio recorder component (limits, timer, level, playback, re-record, quality warning) + language selector
-- [ ] T-046 Symptom icon grid + danger-sign checklists per pathway
-- [ ] T-047 Manual vitals form with validation ranges, °C/°F, not-measured, re-measure prompt
-- [ ] T-048 Intake wizard (steps, autosave, review)
-- [ ] T-049 Local triage integration + Triage Result band screen + safety banner
+- [x] T-040 PWA setup (manifest, service worker precache incl. fonts, translations, facility seed)
+- [x] T-041 Dexie schema + migrations + outbox + sync status store
+- [x] T-042 Offline login (cached session + local PIN + max-offline window)
+- [x] T-043 Patient registration + dedupe + offline-safe IDs
+- [x] T-044 Consent screens in 3 languages (templates `_review: pending`)
+- [x] T-045 Audio recorder component (limits, timer, level, playback, re-record, quality warning) + language selector
+- [x] T-046 Symptom icon grid + danger-sign checklists per pathway
+- [x] T-047 Manual vitals form with validation ranges, °C/°F, not-measured, re-measure prompt
+- [x] T-048 Intake wizard (steps, autosave, review)
+- [x] T-049 Local triage integration + Triage Result band screen + safety banner
 - [ ] T-050 🛑 Emergency screen (108/112 `tel:`, nearest emergency-capable facility from cache, instructions, location-share notice, false-alarm cancel)
 - [ ] T-051 Facility cache bundle + Haversine ranking client-side
 - [ ] T-052 Home, patients list, tasks, inbox shells; sync center UI

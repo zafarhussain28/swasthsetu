@@ -4,18 +4,31 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../core/api/client';
 import { useAuth } from '../../core/auth/AuthContext';
 import { ErrorState, FormField, Header } from '../../core/ui';
+import { offlineDb } from '../worker/offline/db';
+import { getOfflineWindowStatus } from '../worker/offline/offlineAuth';
+import type { OfflineSessionRecord } from '../worker/offline/types';
 
 export default function LoginPage() {
-  const { t } = useTranslation(['common', 'errors']);
-  const { login } = useAuth();
+  const { t } = useTranslation(['common', 'errors', 'worker']);
+  const { login, unlockWithPin } = useAuth();
   const navigate = useNavigate();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [cachedSession, setCachedSession] = useState<OfflineSessionRecord | null>(null);
+  const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
   const [healthText, setHealthText] = useState<string | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const [checkCount, setCheckCount] = useState(0);
+
+  useEffect(() => {
+    void offlineDb.session
+      .get('active')
+      .then((rec) => setCachedSession(rec ?? null))
+      .catch(() => setCachedSession(null));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -56,10 +69,66 @@ export default function LoginPage() {
     }
   };
 
+  const handlePinUnlock = async (e: FormEvent) => {
+    e.preventDefault();
+    setPinError(null);
+    const res = await unlockWithPin(pin);
+    if (res.ok) {
+      await navigate('/worker');
+      return;
+    }
+    if (res.reason === 'expired') {
+      setPinError(t('worker:offline_pin.window_expired'));
+    } else if (res.reason === 'locked') {
+      setPinError(t('worker:offline_pin.locked'));
+    } else {
+      setPinError(
+        t('worker:offline_pin.invalid_attempts', { count: res.remainingAttempts }),
+      );
+    }
+  };
+
+  const windowInfo = cachedSession ? getOfflineWindowStatus(cachedSession) : null;
+
   return (
     <div className="min-h-screen bg-paper">
       <Header />
       <main className="mx-auto max-w-md space-y-6 p-6">
+        {cachedSession ? (
+          <div
+            className="rounded-panel border border-brand/30 bg-surface p-5"
+            data-testid="offline-pin-card"
+          >
+            <h2 className="text-lg font-bold text-ink">{t('worker:offline_pin.unlock_title')}</h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              {cachedSession.name} ·{' '}
+              {windowInfo?.expired
+                ? t('worker:offline_pin.window_expired')
+                : t('worker:offline_pin.days_left', { days: windowInfo?.daysRemaining ?? 0 })}
+            </p>
+            <form onSubmit={(e) => void handlePinUnlock(e)} className="mt-4 space-y-3">
+              <FormField
+                id="offline-pin-input"
+                label={t('worker:offline_pin.pin_label')}
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                required
+              />
+              {pinError ? <ErrorState message={pinError} /> : null}
+              <button
+                type="submit"
+                disabled={windowInfo?.expired || cachedSession.pin_locked}
+                data-testid="offline-pin-submit"
+                className="min-h-[48px] w-full rounded-input bg-brand px-4 py-2 font-semibold text-brand-ink disabled:opacity-50"
+              >
+                {t('worker:offline_pin.unlock_btn')}
+              </button>
+            </form>
+          </div>
+        ) : null}
         <div className="rounded-panel border border-line bg-surface p-6">
           <h1 className="text-2xl font-bold text-ink">{t('common:app.name')}</h1>
           <p className="mt-1 text-sm text-ink-soft">{t('common:app.prototype_notice')}</p>
