@@ -1,0 +1,12 @@
+{
+  "home": {
+    "title": "కార్యకర్త పని ప్రదేశం",
+    "new_visit": "కొత్త రోగి నమోదు",
+    "consent_label": "సమ్మతి",
+    "vitals_bp": "రక్తపోటు",
+    "vitals_pulse": "నాడి",
+    "vitals_spo2": "ఆక్సిజన్ స్థాయి",
+    "vitals_temp": "ఉష్ణోగ్రత",
+    "vitals_rr": "శ్వాస రేటు"
+  }
+}

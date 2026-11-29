@@ -86,10 +86,10 @@ Bluetooth sensors; medicine stock/availability; IVR; real SMS gateway; ABDM/ABHA
 
 ## 6. Current state (agent updates at the end of every working session)
 
-- Last completed task: T-015, T-016, T-021 (Policy scopes/DTOs, 132-case CSV matrix, audit writer, route-coverage, identical-404, TOCTOU check, IDOR/admin-no-PHI harness — 189 tests passed)
-- In progress: T-017..T-020 (Web role routes, auth guards, design tokens/fonts, core UI components, en/hi/te i18n)
+- Last completed task: T-020 (Milestone M1 Exit Gate passed: all T-010..T-021 verified)
+- In progress: M2 T-030 🛑 (`triage_rules.v1.json` plan awaiting user approval)
 - Blockers: _none_
-- Next up: Complete T-017..T-020 to pass M1 exit gate
+- Next up: Review `apps/api/tests/fixtures/policy_expected_matrix.csv` and approve T-030 🛑 plan
 
 ## 7. Change log (newest last)
 
@@ -98,6 +98,7 @@ Bluetooth sensors; medicine stock/availability; IVR; real SMS gateway; ABDM/ABHA
 - 2026-11-28 T-012 Implemented table-driven `episodes/state_machine.py` + transactional `episodes/service.py` (`FOR NO KEY UPDATE`, idempotent `client_event_id`, transactional outbox `jobs`, stuck-blocked sweeper, `0008` migration removing persisted `'recovered'`), synced `docs/04 §3`, and verified 44 pytest tests + `mypy --strict`.
 - 2026-11-28 T-013..T-014 Implemented argon2id password hashing, 15m JWTs, refresh token rotation with family reuse detection, httpOnly/SameSite=Lax cookies + double-submit CSRF, hashed OTPs (simulated sink + SMTP hook), 5-failure/15m brute-force lockout + step-up unlock, Turnstile/dev CAPTCHA hook, and `/auth/*` + `/me` endpoints; verified 49 pytest tests + `mypy --strict`.
 - 2026-11-29 T-015, T-016, T-021 Implemented 45 relationship-based policy checks with `AccessScope` allow-list DTOs, migration `0009` security policy keys, independent 132-row expected CSV matrix, Hypothesis property tests, `@requires_policy` route-coverage guard, append-only audit writer & redacted admin summary, identical-404 masking, TOCTOU `FOR UPDATE` suspension test, and reusable IDOR/admin-no-PHI harness; updated `docs/07` and `docs/11`; verified 189 pytest tests + `mypy --strict`.
+- 2026-11-29 T-017..T-020 Completed M1 web foundation: lazy role route groups (`/worker`, `/doctor`, `/patient`, `/admin`), `AuthProvider` + `RequireRole`, CSRF/refresh API client + OpenAPI typegen (`gen:api`, `check:contract`), light/dark design tokens + bundled Noto Sans/Devanagari/Telugu font subsets, core UI components (`Header`, `StatusChip`, `Wizard`, `FormField`, `SafetyBanner`, `TranscriptBanner`, `States`, `Toast`), 8-namespace en/hi/te i18n with `review.json` sidecars + `check:i18n`; M1 exit gate passed.
 
 ## 8. Glossary
 

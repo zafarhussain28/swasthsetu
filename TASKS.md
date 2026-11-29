@@ -19,10 +19,10 @@ Rules: pick the first unchecked task whose dependencies are done. Tick only afte
 - [x] T-014 OTP service (simulated + SMTP optional), rate limits, lockout, CAPTCHA hook
 - [x] T-015 🛑 Policy layer functions + role×relationship test matrix
 - [x] T-016 Audit writer + decorator; audit completeness tests
-- [ ] T-017 Web: role-based route groups, auth guards, API client with error envelope
-- [ ] T-018 Design tokens, Tailwind theme, bundled fonts (Noto Sans/Devanagari/Telugu)
-- [ ] T-019 Core components: Header, language switcher, status chips, wizard, form fields, banners, empty/error/loading
-- [ ] T-020 i18n scaffold en/hi/te + CI key-parity + placeholder-parity check (Spec: docs/06)
+- [x] T-017 Web: role-based route groups, auth guards, API client with error envelope
+- [x] T-018 Design tokens, Tailwind theme, bundled fonts (Noto Sans/Devanagari/Telugu)
+- [x] T-019 Core components: Header, language switcher, status chips, wizard, form fields, banners, empty/error/loading
+- [x] T-020 i18n scaffold en/hi/te + CI key-parity + placeholder-parity check (Spec: docs/06)
 - [x] T-021 IDOR + admin-no-PHI test harness (reusable fixtures)
 
 ## M2 — Triage engines

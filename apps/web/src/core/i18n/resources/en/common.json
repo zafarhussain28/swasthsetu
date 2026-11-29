@@ -1,0 +1,48 @@
+{
+  "app": {
+    "name": "SwasthSetu",
+    "prototype_notice": "Student prototype — not a medical device. Synthetic data only."
+  },
+  "nav": {
+    "home": "Home",
+    "patients": "Patients",
+    "tasks": "Tasks",
+    "inbox": "Inbox",
+    "me": "Me"
+  },
+  "header": {
+    "emergency_btn": "Emergency",
+    "language_label": "Language",
+    "sync_pending": "Pending sync: {{count}}"
+  },
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "syncing": "Syncing",
+    "pending": "Waiting to send",
+    "synced": "Synced",
+    "needs_review": "Needs review"
+  },
+  "actions": {
+    "back": "Back",
+    "next": "Next",
+    "submit": "Submit",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "login": "Sign in",
+    "logout": "Sign out"
+  },
+  "states": {
+    "loading": "Loading...",
+    "empty_title": "Nothing here yet",
+    "empty_hint": "Continue to your next step below.",
+    "error_title": "Something went wrong",
+    "wizard_step": "Step {{current}} of {{total}}"
+  },
+  "roles": {
+    "worker": "ASHA / ANM Worker",
+    "doctor": "Doctor",
+    "patient": "Patient",
+    "admin": "District Admin"
+  }
+}

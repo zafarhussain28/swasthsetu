@@ -1,6 +1,5 @@
 /**
- * i18n key & placeholder parity check (en / hi / te).
- * Enforced in M1 (T-020) once translation resources are scaffolded.
+ * i18n key, placeholder, and review-sidecar parity check (en / hi / te).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,8 +7,8 @@ import { resolve } from 'node:path';
 const i18nRoot = resolve(import.meta.dirname, '../apps/web/src/core/i18n/resources');
 
 if (!existsSync(i18nRoot)) {
-  console.log('[check:i18n] i18n resources directory not created yet (scheduled for M1 T-020).');
-  process.exit(0);
+  console.error('[check:i18n] Missing i18n resources directory');
+  process.exit(1);
 }
 
 const langs = ['en', 'hi', 'te'];
@@ -29,9 +28,22 @@ const extractKeys = (obj, prefix = '') => {
 const extractPlaceholders = (text) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
 
 const namespaces = readdirSync(resolve(i18nRoot, 'en')).filter((f) => f.endsWith('.json'));
+const reviewPath = resolve(i18nRoot, 'review.json');
 let failed = false;
 
+if (!existsSync(reviewPath)) {
+  console.error('[check:i18n] Missing sidecar review.json');
+  failed = true;
+}
+const reviewData = existsSync(reviewPath) ? JSON.parse(readFileSync(reviewPath, 'utf8')) : {};
+
 for (const ns of namespaces) {
+  const nsName = ns.replace(/\.json$/, '');
+  if (!reviewData[nsName] || !('_review' in reviewData[nsName])) {
+    console.error(`[check:i18n] Missing _review entry for namespace "${nsName}" in review.json`);
+    failed = true;
+  }
+
   const maps = {};
   for (const lang of langs) {
     const filePath = resolve(i18nRoot, lang, ns);
@@ -55,6 +67,15 @@ for (const ns of namespaces) {
           console.error(`[check:i18n] Placeholder mismatch for "${key}" in ${lang}/${ns}`);
           failed = true;
         }
+      }
+    }
+  }
+  for (const lang of ['hi', 'te']) {
+    if (!maps[lang]) continue;
+    for (const extraKey of maps[lang].keys()) {
+      if (!maps.en.has(extraKey)) {
+        console.error(`[check:i18n] Extra key "${extraKey}" in ${lang}/${ns} missing from en`);
+        failed = true;
       }
     }
   }

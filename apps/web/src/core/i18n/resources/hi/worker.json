@@ -1,0 +1,12 @@
+{
+  "home": {
+    "title": "कार्यकर्ता कार्यक्षेत्र",
+    "new_visit": "नया मरीज़ दर्ज करें",
+    "consent_label": "सहमति",
+    "vitals_bp": "रक्तचाप",
+    "vitals_pulse": "नाड़ी",
+    "vitals_spo2": "ऑक्सीजन स्तर",
+    "vitals_temp": "तापमान",
+    "vitals_rr": "सांस की दर"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "home": {
+    "title": "Worker workspace",
+    "new_visit": "New patient visit",
+    "consent_label": "Consent",
+    "vitals_bp": "Blood pressure",
+    "vitals_pulse": "Pulse",
+    "vitals_spo2": "Oxygen level",
+    "vitals_temp": "Temperature",
+    "vitals_rr": "Breathing rate"
+  }
+}

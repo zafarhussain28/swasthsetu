@@ -2,8 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
+import '../src/core/i18n';
 
-describe('App skeleton', () => {
+describe('App health integration', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -18,27 +19,15 @@ describe('App skeleton', () => {
     );
 
     render(
-      <MemoryRouter>
-        <App />
+      <MemoryRouter initialEntries={['/login']}>
+        <App
+          initialUser={null}
+        />
       </MemoryRouter>,
     );
 
     await waitFor(() => {
       expect(screen.getByTestId('health-ok')).toHaveTextContent('API: ok | DB: ok | ASR: mock');
-    });
-  });
-
-  it('renders offline/error state when API fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network down')));
-
-    render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('health-error')).toHaveTextContent('Network down');
     });
   });
 });

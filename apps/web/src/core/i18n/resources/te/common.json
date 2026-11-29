@@ -1,0 +1,48 @@
+{
+  "app": {
+    "name": "SwasthSetu",
+    "prototype_notice": "విద్యార్థి ప్రోటోటైప్ — వైద్య పరికరం కాదు. కల్పిత డేటా మాత్రమే."
+  },
+  "nav": {
+    "home": "హోమ్",
+    "patients": "రోగులు",
+    "tasks": "పనులు",
+    "inbox": "ఇన్‌బాక్స్",
+    "me": "నేను"
+  },
+  "header": {
+    "emergency_btn": "అత్యవసరం",
+    "language_label": "భాష",
+    "sync_pending": "సింక్ పెండింగ్: {{count}}"
+  },
+  "status": {
+    "online": "ఆన్‌లైన్",
+    "offline": "ఆఫ్‌లైన్",
+    "syncing": "సింక్ అవుతోంది",
+    "pending": "పంపడానికి వేచి ఉంది",
+    "synced": "సింక్ అయింది",
+    "needs_review": "సమీక్ష అవసరం"
+  },
+  "actions": {
+    "back": "వెనక్కి",
+    "next": "తర్వాత",
+    "submit": "సమర్పించు",
+    "retry": "మళ్లీ ప్రయత్నించండి",
+    "cancel": "రద్దు చేయండి",
+    "login": "సైన్ ఇన్",
+    "logout": "సైన్ అవుట్"
+  },
+  "states": {
+    "loading": "లోడ్ అవుతోంది...",
+    "empty_title": "ఇంకా ఏమీ లేదు",
+    "empty_hint": "క్రింది తదుపరి చర్యకు వెళ్లండి.",
+    "error_title": "ఏదో పొరపాటు జరిగింది",
+    "wizard_step": "దశ {{current}} / {{total}}"
+  },
+  "roles": {
+    "worker": "ఆశా / ఏఎన్ఎం కార్యకర్త",
+    "doctor": "డాక్టర్",
+    "patient": "రోగి",
+    "admin": "జిల్లా నిర్వాహకుడు"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "auth_required": "Please sign in to continue.",
+  "policy_denied": "You do not have permission for this action.",
+  "not_found": "The requested item could not be found.",
+  "invalid_credentials": "Incorrect email/phone or password.",
+  "account_locked": "Too many failed attempts. Please wait or verify with OTP.",
+  "network": "Unable to reach the server. Check your connection and try again."
+}

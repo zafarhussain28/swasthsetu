@@ -1,0 +1,10 @@
+{
+  "common": { "_review": "pending" },
+  "worker": { "_review": "pending" },
+  "doctor": { "_review": "pending" },
+  "patient": { "_review": "pending" },
+  "admin": { "_review": "pending" },
+  "triage": { "_review": "pending" },
+  "errors": { "_review": "pending" },
+  "messages": { "_review": "pending" }
+}

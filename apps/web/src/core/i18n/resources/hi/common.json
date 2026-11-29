@@ -1,0 +1,48 @@
+{
+  "app": {
+    "name": "SwasthSetu",
+    "prototype_notice": "छात्र प्रोटोटाइप — चिकित्सा उपकरण नहीं। केवल सिंथेटिक डेटा।"
+  },
+  "nav": {
+    "home": "होम",
+    "patients": "मरीज़",
+    "tasks": "कार्य",
+    "inbox": "इनबॉक्स",
+    "me": "प्रोफ़ाइल"
+  },
+  "header": {
+    "emergency_btn": "आपातकाल",
+    "language_label": "भाषा",
+    "sync_pending": "सिंक बाकी: {{count}}"
+  },
+  "status": {
+    "online": "ऑनलाइन",
+    "offline": "ऑफ़लाइन",
+    "syncing": "सिंक हो रहा है",
+    "pending": "भेजने के लिए प्रतीक्षारत",
+    "synced": "सिंक पूर्ण",
+    "needs_review": "समीक्षा आवश्यक"
+  },
+  "actions": {
+    "back": "पीछे",
+    "next": "आगे",
+    "submit": "जमा करें",
+    "retry": "पुनः प्रयास करें",
+    "cancel": "रद्द करें",
+    "login": "लॉग इन",
+    "logout": "लॉग आउट"
+  },
+  "states": {
+    "loading": "लोड हो रहा है...",
+    "empty_title": "अभी कोई जानकारी नहीं है",
+    "empty_hint": "नीचे दिए अगले कदम पर जाएँ।",
+    "error_title": "कुछ गड़बड़ हो गई",
+    "wizard_step": "चरण {{current}} / {{total}}"
+  },
+  "roles": {
+    "worker": "आशा / एएनएम कार्यकर्ता",
+    "doctor": "डॉक्टर",
+    "patient": "मरीज़",
+    "admin": "जिला व्यवस्थापक"
+  }
+}

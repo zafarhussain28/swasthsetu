@@ -1,0 +1,10 @@
+{
+  "banner": {
+    "decision_support": "Decision support only. Not a diagnosis."
+  },
+  "band": {
+    "RED": "EMERGENCY",
+    "YELLOW": "SEE DOCTOR TODAY",
+    "GREEN": "ROUTINE CARE"
+  }
+}
