@@ -1,0 +1,681 @@
+[
+  {
+    "id": "adult-sunita-001",
+    "category": "vignette_demo",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "Main 10-minute demo case from docs/10 §6 & §3 (Sunita, 58F, chest pain + hypoxia + tachypnea -> RED, NEWS2 8).",
+    "notes": "Main demo patient (Sunita); must trigger chest_pain, spo2<=91, RR>=25, NEWS2>=7.",
+    "inputs": {
+      "age_years": 58,
+      "sex": "F",
+      "vitals": {
+        "pulse": 110,
+        "sbp": 130,
+        "dbp": 85,
+        "spo2": 89,
+        "temp_c": 38.2,
+        "resp_rate": 26,
+        "consciousness": "alert",
+        "on_supplemental_o2": false
+      },
+      "symptoms": ["fever", "breathlessness", "chest_pain"],
+      "danger_signs": { "chest_pain": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 8,
+      "must_fire": [
+        "chest_pain",
+        "adult_hard_red_spo2_le_91",
+        "adult_hard_red_rr_le_8_or_ge_25",
+        "news2_ge_7"
+      ]
+    }
+  },
+  {
+    "id": "vig-adult-chestpain-normal-vitals",
+    "category": "vignette_adult",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-22: Crushing chest pain with completely normal vitals (NEWS2=0) still triggers immediate RED.",
+    "notes": "Chest pain danger sign overrides NEWS2 0.",
+    "inputs": {
+      "age_years": 52,
+      "sex": "M",
+      "vitals": { "pulse": 76, "sbp": 124, "dbp": 78, "spo2": 98, "temp_dc": 368, "resp_rate": 16, "consciousness": "alert" },
+      "symptoms": ["chest_pain", "sweating"],
+      "danger_signs": { "chest_pain": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 0,
+      "must_fire": ["chest_pain"]
+    }
+  },
+  {
+    "id": "vig-adult-news2-ge-7-no-danger-signs",
+    "category": "vignette_adult",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-21: NEWS2 >= 7 without any danger sign triggers RED via physiology alone.",
+    "notes": "No single-3 parameter; cumulative RR 22(+2), SpO2 92(+2), temp 39.2(+2), pulse 98(+1) = 7.",
+    "inputs": {
+      "age_years": 49,
+      "sex": "M",
+      "vitals": { "pulse": 98, "sbp": 116, "dbp": 74, "spo2": 92, "temp_c": 39.2, "resp_rate": 22, "consciousness": "alert" },
+      "symptoms": ["fever", "cough"],
+      "danger_signs": {}
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 7,
+      "must_fire": ["news2_ge_7"]
+    }
+  },
+  {
+    "id": "vig-adult-stroke-fast",
+    "category": "vignette_adult",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "Adult hard-RED danger sign: acute stroke signs (face droop + slurred speech + SBP 190).",
+    "notes": "Stroke signs trigger RED.",
+    "inputs": {
+      "age_years": 64,
+      "sex": "M",
+      "known_conditions": ["hypertension"],
+      "vitals": { "pulse": 88, "sbp": 190, "dbp": 102, "spo2": 97, "temp_dc": 370, "resp_rate": 18, "consciousness": "alert" },
+      "symptoms": ["slurred_speech"],
+      "danger_signs": { "stroke_signs": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 0,
+      "must_fire": ["stroke_signs"]
+    }
+  },
+  {
+    "id": "vig-rural-snakebite",
+    "category": "vignette_rural",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-29 rural emergency: snakebite in field with early stable vitals must route immediately RED.",
+    "notes": "Rural snakebite emergency.",
+    "inputs": {
+      "age_years": 28,
+      "sex": "M",
+      "vitals": { "pulse": 88, "sbp": 118, "dbp": 76, "spo2": 98, "temp_dc": 369, "resp_rate": 18, "consciousness": "alert" },
+      "symptoms": ["bite_wound"],
+      "danger_signs": { "snakebite": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 0,
+      "must_fire": ["snakebite"]
+    }
+  },
+  {
+    "id": "vig-rural-pesticide-poisoning",
+    "category": "vignette_rural",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-29 rural emergency: organophosphate pesticide ingestion with bradycardia (pulse 38) and hypersalivation.",
+    "notes": "Poisoning danger sign + bradycardia hard-RED.",
+    "inputs": {
+      "age_years": 22,
+      "sex": "F",
+      "vitals": { "pulse": 38, "sbp": 94, "dbp": 60, "spo2": 94, "temp_dc": 364, "resp_rate": 22, "consciousness": "voice" },
+      "symptoms": ["vomiting", "drowsy"],
+      "danger_signs": { "poisoning_overdose": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "must_fire": ["poisoning_overdose", "adult_hard_red_pulse_le_40_or_ge_131", "adult_hard_red_consciousness_not_alert"]
+    }
+  },
+  {
+    "id": "vig-rural-self-harm",
+    "category": "vignette_rural",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-29: Stated self-harm intent with normal physical vitals triggers immediate RED for routing/108.",
+    "notes": "Self-harm hard-RED.",
+    "inputs": {
+      "age_years": 19,
+      "sex": "F",
+      "vitals": { "pulse": 84, "sbp": 114, "dbp": 74, "spo2": 99, "temp_dc": 368, "resp_rate": 16, "consciousness": "alert" },
+      "symptoms": [],
+      "danger_signs": { "self_harm": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 0,
+      "must_fire": ["self_harm"]
+    }
+  },
+  {
+    "id": "vig-adult-diabetic-hyperglycemia-drowsy",
+    "category": "vignette_adult",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "Compound rule: diabetic blood sugar symptoms with drowsiness triggers RED.",
+    "notes": "Diabetic DKA warning escalates to RED on confusion/drowsiness.",
+    "inputs": {
+      "age_years": 47,
+      "sex": "M",
+      "known_conditions": ["diabetes"],
+      "vitals": { "pulse": 114, "sbp": 106, "dbp": 68, "spo2": 97, "temp_dc": 371, "resp_rate": 24, "consciousness": "alert" },
+      "symptoms": ["drowsy", "very_thirsty"],
+      "danger_signs": { "diabetic_hyperglycemia_symptoms": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "must_fire": ["diabetic_hyperglycemia_symptoms", "diabetic_hyperglycemia_drowsy_confused_red"]
+    }
+  },
+  {
+    "id": "vig-adult-yellow-fever-gt-3d",
+    "category": "vignette_adult",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "Adult YELLOW danger sign: persistent fever > 3 days with stable vitals (NEWS2 1) -> YELLOW.",
+    "notes": "Same-day teleconsult urgency.",
+    "inputs": {
+      "age_years": 31,
+      "sex": "M",
+      "vitals": { "pulse": 88, "sbp": 118, "dbp": 78, "spo2": 98, "temp_f": 101.0, "resp_rate": 18, "consciousness": "alert" },
+      "symptoms": ["fever"],
+      "danger_signs": { "fever_gt_3_days": "yes" }
+    },
+    "expected": {
+      "level": "YELLOW",
+      "urgency": "same_day",
+      "must_fire": ["fever_gt_3_days"]
+    }
+  },
+  {
+    "id": "vig-adult-green-mild-cold",
+    "category": "vignette_adult",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "Healthy young male with mild runny nose and normal vitals (NEWS2 0) -> GREEN.",
+    "notes": "Routine care.",
+    "inputs": {
+      "age_years": 26,
+      "sex": "M",
+      "vitals": { "pulse": 70, "sbp": 120, "dbp": 80, "spo2": 99, "temp_f": 98.6, "resp_rate": 15, "consciousness": "alert" },
+      "symptoms": ["runny_nose"],
+      "danger_signs": { "chest_pain": "no" }
+    },
+    "expected": {
+      "level": "GREEN",
+      "urgency": "none",
+      "news2_score": 0,
+      "fired_rule_ids": []
+    }
+  },
+  {
+    "id": "vig-maternal-preeclampsia-bp",
+    "category": "vignette_maternal",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "maternal",
+    "why": "SC-26: Pregnant woman at 32 weeks with severe hypertension (168/112) and blurred vision -> RED.",
+    "notes": "Maternal checklist + vital hypertension.",
+    "inputs": {
+      "age_years": 25,
+      "sex": "F",
+      "is_pregnant": true,
+      "vitals": { "pulse": 96, "sbp": 168, "dbp": 112, "spo2": 98, "temp_dc": 370, "resp_rate": 18, "consciousness": "alert" },
+      "symptoms": ["headache", "vision_change"],
+      "danger_signs": { "maternal_headache_blurred_vision": "yes", "maternal_severe_hypertension": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "must_fire": ["maternal_headache_blurred_vision", "maternal_severe_hypertension", "maternal_severe_hypertension_vital"]
+    }
+  },
+  {
+    "id": "vig-maternal-postpartum-hemorrhage",
+    "category": "vignette_maternal",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "maternal",
+    "why": "Maternal <= 6 weeks postpartum heavy bleeding + tachycardia (pulse 126, SBP 92) -> RED.",
+    "notes": "Postpartum hemorrhage danger sign.",
+    "inputs": {
+      "age_years": 23,
+      "sex": "F",
+      "postpartum_weeks": 1,
+      "vitals": { "pulse": 126, "sbp": 92, "dbp": 60, "spo2": 96, "temp_dc": 366, "resp_rate": 22, "consciousness": "alert" },
+      "symptoms": ["bleeding", "dizziness"],
+      "danger_signs": { "maternal_heavy_postpartum_bleeding": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 6,
+      "must_fire": ["maternal_heavy_postpartum_bleeding", "news2_5_6"]
+    }
+  },
+  {
+    "id": "vig-maternal-preterm-leaking",
+    "category": "vignette_maternal",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "maternal",
+    "why": "Pregnant patient with leaking fluid before 37 weeks -> RED even with normal vitals.",
+    "notes": "Preterm PPROM maternal danger sign.",
+    "inputs": {
+      "age_years": 27,
+      "sex": "F",
+      "is_pregnant": true,
+      "vitals": { "pulse": 84, "sbp": 116, "dbp": 74, "spo2": 98, "temp_dc": 371, "resp_rate": 16, "consciousness": "alert" },
+      "symptoms": ["leaking_fluid"],
+      "danger_signs": { "maternal_preterm_leaking_or_labour": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 0,
+      "must_fire": ["maternal_preterm_leaking_or_labour"]
+    }
+  },
+  {
+    "id": "vig-maternal-adolescent-pregnant-fits",
+    "category": "vignette_maternal",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "maternal",
+    "why": "Tests pregnant 15-year-old activates ['older_child', 'maternal'] with convulsions -> RED and news2_score=null.",
+    "notes": "Maternal overlay applies at any age.",
+    "inputs": {
+      "age_years": 15,
+      "sex": "F",
+      "is_pregnant": true,
+      "vitals": { "pulse": 112, "sbp": 152, "dbp": 98, "spo2": 95, "temp_dc": 372, "resp_rate": 22, "consciousness": "voice" },
+      "symptoms": ["seizure"],
+      "danger_signs": { "maternal_convulsions": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": null,
+      "must_fire": ["maternal_convulsions", "older_child_universal_red_consciousness"]
+    }
+  },
+  {
+    "id": "vig-child-etat-unable-to-drink",
+    "category": "vignette_child",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "child",
+    "why": "SC-27: 14-month child unable to breastfeed/drink -> ETAT hard-RED; NEWS2 not applied.",
+    "notes": "Child general danger sign.",
+    "inputs": {
+      "age_months": 14,
+      "sex": "M",
+      "vitals": { "spo2": 96, "resp_rate": 34, "temp_c": 38.4, "consciousness": "alert" },
+      "symptoms": ["fever", "poor_feeding"],
+      "danger_signs": { "child_unable_to_drink_breastfeed": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": null,
+      "must_fire": ["child_unable_to_drink_breastfeed"]
+    }
+  },
+  {
+    "id": "vig-child-etat-dehydration-shock",
+    "category": "vignette_child",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "child",
+    "why": "2-year child with severe dehydration (sunken eyes, slow skin pinch) and SpO2 88% -> RED without SBP needed.",
+    "notes": "Child severe dehydration + SpO2 < 90.",
+    "inputs": {
+      "age_months": 26,
+      "sex": "F",
+      "vitals": { "spo2": 88, "resp_rate": 42, "temp_dc": 375, "consciousness": "voice" },
+      "symptoms": ["diarrhoea", "vomiting"],
+      "danger_signs": { "child_severe_dehydration": "yes", "child_vomits_everything": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": null,
+      "must_fire": ["child_severe_dehydration", "child_vomits_everything", "child_spo2_lt_90", "child_consciousness_not_alert_red"]
+    }
+  },
+  {
+    "id": "vig-child-imnci-fast-breathing-pneumonia",
+    "category": "vignette_child",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "child",
+    "why": "4-month infant with cough and RR=54 (IMNCI fast breathing >=50), SpO2=95, no danger signs -> YELLOW.",
+    "notes": "IMNCI fast breathing without danger signs.",
+    "inputs": {
+      "age_months": 4,
+      "sex": "M",
+      "vitals": { "spo2": 95, "resp_rate": 54, "temp_f": 100.8, "consciousness": "alert" },
+      "symptoms": ["cough", "fever"],
+      "danger_signs": {}
+    },
+    "expected": {
+      "level": "YELLOW",
+      "urgency": "same_day",
+      "news2_score": null,
+      "must_fire": ["child_fast_breathing_2_11m"]
+    }
+  },
+  {
+    "id": "vig-child-healthy-no-sbp",
+    "category": "vignette_child",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "child",
+    "why": "Healthy 3-year child with mild skin rash and omitted SBP stays GREEN (no false missing-BP YELLOW).",
+    "notes": "Verifies child required_vitals omits SBP/pulse.",
+    "inputs": {
+      "age_years": 3,
+      "sex": "F",
+      "vitals": { "spo2": 98, "resp_rate": 24, "temp_dc": 369, "consciousness": "alert" },
+      "symptoms": ["rash"],
+      "danger_signs": {}
+    },
+    "expected": {
+      "level": "GREEN",
+      "urgency": "none",
+      "news2_score": null,
+      "fired_rule_ids": []
+    }
+  },
+  {
+    "id": "vig-older-child-seizure",
+    "category": "vignette_older_child",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "older_child",
+    "why": "9-year child with seizure uses adult checklist & universal hard-RED; NEWS2 aggregate omitted.",
+    "notes": "older_child seizure -> RED.",
+    "inputs": {
+      "age_years": 9,
+      "sex": "M",
+      "vitals": { "pulse": 118, "spo2": 96, "resp_rate": 22, "temp_f": 102.2, "consciousness": "alert" },
+      "symptoms": ["fever"],
+      "danger_signs": { "seizure": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": null,
+      "must_fire": ["seizure"]
+    }
+  },
+  {
+    "id": "vig-older-child-single3-fever-hr",
+    "category": "vignette_older_child",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "older_child",
+    "why": "12-year child with high fever (39.5 C) and pulse 134 (adult single-3) escalates to YELLOW pending clinician older_child rules.",
+    "notes": "older_child single-3 interim rule.",
+    "inputs": {
+      "age_years": 12,
+      "sex": "F",
+      "vitals": { "pulse": 134, "spo2": 97, "resp_rate": 20, "temp_c": 39.5, "consciousness": "alert" },
+      "symptoms": ["fever"],
+      "danger_signs": {}
+    },
+    "expected": {
+      "level": "YELLOW",
+      "urgency": "same_day",
+      "news2_score": null,
+      "must_fire": ["older_child_single3_yellow"]
+    }
+  },
+  {
+    "id": "vig-neonate-not-feeding-apnea",
+    "category": "vignette_neonate",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "neonate",
+    "why": "SC-28: 5-day neonate not feeding with apnea/gasping and hypothermia 35.2 C -> RED.",
+    "notes": "Neonate multi-factor hard-RED.",
+    "inputs": {
+      "age_days": 5,
+      "sex": "M",
+      "vitals": { "spo2": 89, "resp_rate": 64, "temp_c": 35.2, "consciousness": "pain" },
+      "symptoms": ["poor_feeding"],
+      "danger_signs": { "neonate_not_feeding": "yes", "neonate_apnea_gasping": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": null,
+      "must_fire": ["neonate_not_feeding", "neonate_apnea_gasping", "neonate_spo2_lt_91", "neonate_temp_abnormal", "neonate_consciousness_not_alert_red"]
+    }
+  },
+  {
+    "id": "vig-neonate-umbilical-sepsis",
+    "category": "vignette_neonate",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "neonate",
+    "why": "10-day neonate with spreading umbilical redness and temp 38.4 C -> RED.",
+    "notes": "India DHR neonatal sepsis signs.",
+    "inputs": {
+      "age_days": 10,
+      "sex": "F",
+      "vitals": { "spo2": 96, "resp_rate": 48, "temp_c": 38.4, "consciousness": "alert" },
+      "symptoms": ["fever"],
+      "danger_signs": { "neonate_umbilical_redness": "yes" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": null,
+      "must_fire": ["neonate_umbilical_redness", "neonate_temp_abnormal"]
+    }
+  },
+  {
+    "id": "vig-atypical-elderly-diabetic-yellow",
+    "category": "vignette_atypical",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-25: 67-year diabetic man with isolated fatigue & nausea and normal vitals -> atypical YELLOW.",
+    "notes": "Atypical ACS presentation flagged YELLOW.",
+    "inputs": {
+      "age_years": 67,
+      "sex": "M",
+      "known_conditions": ["diabetes"],
+      "vitals": { "pulse": 84, "sbp": 136, "dbp": 84, "spo2": 97, "temp_dc": 368, "resp_rate": 18, "consciousness": "alert" },
+      "symptoms": ["fatigue", "nausea"],
+      "danger_signs": {}
+    },
+    "expected": {
+      "level": "YELLOW",
+      "urgency": "same_day",
+      "news2_score": 0,
+      "must_fire": ["atypical_cardiac_risk_yellow"]
+    }
+  },
+  {
+    "id": "vig-atypical-female-abnormal-vital-red",
+    "category": "vignette_atypical",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-25: 48F with epigastric pain and SBP 220 (NEWS2 score 3) -> escalates atypical rule to RED.",
+    "notes": "Atypical presentation + NEWS2 score-3 vital -> RED.",
+    "inputs": {
+      "age_years": 48,
+      "sex": "F",
+      "vitals": { "pulse": 96, "sbp": 220, "dbp": 110, "spo2": 97, "temp_dc": 370, "resp_rate": 18, "consciousness": "alert" },
+      "symptoms": ["epigastric_pain"],
+      "danger_signs": {}
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 4,
+      "must_fire": ["atypical_cardiac_risk_yellow", "atypical_cardiac_risk_red", "news2_single_param_3"]
+    }
+  },
+  {
+    "id": "vig-missing-vitals-broken-oximeter",
+    "category": "vignette_missing",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-24: Oximeter dead & BP cuff unavailable with cough/fever -> YELLOW + multiple_critical_vitals_missing.",
+    "notes": "Missing critical vitals raises level and flags incomplete capture.",
+    "inputs": {
+      "age_years": 44,
+      "sex": "M",
+      "vitals": { "pulse": 88, "sbp": null, "dbp": null, "spo2": null, "temp_c": 38.4, "resp_rate": 20, "consciousness": "alert" },
+      "not_measured": ["spo2", "sbp", "dbp"],
+      "symptoms": ["cough", "fever"],
+      "danger_signs": {}
+    },
+    "expected": {
+      "level": "YELLOW",
+      "urgency": "same_day",
+      "must_fire": ["missing_required_sbp", "missing_required_spo2", "multiple_critical_vitals_missing"]
+    }
+  },
+  {
+    "id": "vig-not-sure-chest-pain-reask",
+    "category": "vignette_not_sure",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "Worker enters not_sure for chest_pain while vitals look calm -> YELLOW + re_ask:chest_pain.",
+    "notes": "Uncertain danger sign triggers YELLOW and re-ask.",
+    "inputs": {
+      "age_years": 39,
+      "sex": "M",
+      "vitals": { "pulse": 78, "sbp": 122, "dbp": 78, "spo2": 98, "temp_dc": 370, "resp_rate": 16, "consciousness": "alert" },
+      "symptoms": ["discomfort"],
+      "danger_signs": { "chest_pain": "not_sure" }
+    },
+    "expected": {
+      "level": "YELLOW",
+      "urgency": "same_day",
+      "must_fire": ["not_sure_chest_pain"]
+    }
+  },
+  {
+    "id": "vig-not-sure-bleeding-tachycardia-red",
+    "category": "vignette_not_sure",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "Worker marks not_sure for severe_bleeding alongside pulse=136 -> linked vital escalates to RED.",
+    "notes": "Linked abnormal vital escalates not_sure to RED.",
+    "inputs": {
+      "age_years": 35,
+      "sex": "M",
+      "vitals": { "pulse": 136, "sbp": 96, "dbp": 64, "spo2": 96, "temp_dc": 367, "resp_rate": 20, "consciousness": "alert" },
+      "symptoms": ["weakness"],
+      "danger_signs": { "severe_bleeding": "not_sure" }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "must_fire": ["not_sure_escalated_severe_bleeding", "adult_hard_red_pulse_le_40_or_ge_131"]
+    }
+  },
+  {
+    "id": "vig-typo-remeasure-provisional-red",
+    "category": "vignette_validation",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-23: Extreme reading SpO2 76% triggers confirm prompt while STILL showing provisional RED immediately.",
+    "notes": "Confirm prompt never suppresses provisional RED.",
+    "inputs": {
+      "age_years": 54,
+      "sex": "M",
+      "vitals": { "pulse": 102, "sbp": 124, "dbp": 80, "spo2": 76, "temp_dc": 370, "resp_rate": 22, "consciousness": "alert" },
+      "symptoms": ["breathlessness"],
+      "danger_signs": {}
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "news2_score": 6,
+      "must_fire": ["adult_hard_red_spo2_le_91", "news2_5_6"]
+    }
+  },
+  {
+    "id": "vig-stage-b-phrase-upgrade",
+    "category": "vignette_stage_b",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-30: Stage A was GREEN (mild vitals, no danger signs marked), Stage B ASR phrase_hit chest_pain upgrades to RED.",
+    "notes": "Stage B upgrades Stage A GREEN -> RED.",
+    "inputs": {
+      "age_years": 41,
+      "sex": "M",
+      "vitals": { "pulse": 80, "sbp": 120, "dbp": 80, "spo2": 98, "temp_dc": 370, "resp_rate": 16, "consciousness": "alert" },
+      "symptoms": ["pain"],
+      "danger_signs": {},
+      "stage": "B",
+      "phrase_hits": [
+        { "danger_sign_id": "chest_pain", "phrase": "सीने में दर्द", "level_hint": "RED", "confidence": 92 }
+      ]
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "must_fire": ["stage_b_phrase_chest_pain"]
+    }
+  },
+  {
+    "id": "vig-stage-b-ml-never-downgrades",
+    "category": "vignette_stage_b",
+    "draft": true,
+    "reviewed_by": null,
+    "pathway": "adult",
+    "why": "SC-31: Stage A RED (SBP 86) must remain RED even if Stage B ML outputs GREEN with low probability.",
+    "notes": "Upgrade-only invariant on Stage B ML.",
+    "inputs": {
+      "age_years": 50,
+      "sex": "F",
+      "vitals": { "pulse": 98, "sbp": 86, "dbp": 58, "spo2": 96, "temp_dc": 368, "resp_rate": 18, "consciousness": "alert" },
+      "symptoms": ["dizziness"],
+      "danger_signs": {},
+      "stage": "B",
+      "ml_result": { "level_hint": "GREEN", "probability": 8 }
+    },
+    "expected": {
+      "level": "RED",
+      "urgency": "immediate",
+      "must_fire": ["adult_hard_red_sbp_le_90", "stage_b_ml_upgrade"]
+    }
+  }
+]

@@ -103,10 +103,10 @@ Initial count: 10 findings (9 moderate, 1 low; 0 high/critical). After non-break
 
 ## 6. Current state (agent updates at the end of every working session)
 
-- Last completed task: T-031 (TS triage engine + canonical JSON + boundary scenario generator)
-- In progress: Stopping before T-032 Python engine for user confirmation of engine design & first 20 scenarios
+- Last completed task: T-037a (`docs/results/clinician_review_pack.md` ready for clinician review; T-032..T-035 verified)
+- In progress: Stopping after T-037a so user can send clinician review pack before T-036 i18n keys
 - Blockers: _none_
-- Next up: User confirms T-031 output format -> implement T-032 Python engine, T-033 parity runner, T-034 >=150 scenarios, T-035 property tests, T-037a clinician_review_pack.md, T-036 i18n reason keys
+- Next up: User sends `docs/results/clinician_review_pack.md` to clinician; resume with T-036 -> T-037 -> M3 Worker PWA
 
 ## 7. Change log (newest last)
 
@@ -118,6 +118,7 @@ Initial count: 10 findings (9 moderate, 1 low; 0 high/critical). After non-break
 - 2026-11-29 T-017..T-020 Completed M1 web foundation: lazy role route groups (`/worker`, `/doctor`, `/patient`, `/admin`), `AuthProvider` + `RequireRole`, CSRF/refresh API client + OpenAPI typegen (`gen:api`, `check:contract`), light/dark design tokens + bundled Noto Sans/Devanagari/Telugu font subsets, core UI components (`Header`, `StatusChip`, `Wizard`, `FormField`, `SafetyBanner`, `TranscriptBanner`, `States`, `Toast`), 8-namespace en/hi/te i18n with `review.json` sidecars + `check:i18n`; M1 exit gate passed.
 - 2026-11-29 Housekeeping & T-030: Switched API dev port `8000 -> 8100` (D-39); resolved 7/10 npm audit findings via non-breaking upgrades and logged remaining 3 in audit table (D-40); authored `packages/shared/triage_rules.schema.json` (Draft 2020-12, `additionalProperties: false`, closed 10-op AST), `packages/shared/triage_rules.v1.json` (`temp_dc` tenths integer, verbatim `docs/05` rules + `older_child` policy + `proposed_additions` `active: false`), `packages/shared/reason_keys.generated.json` (84 keys), `scripts/report_review.mjs` (`90` pending), migration `0010_triage_rules_hash`, and TS+Python schema/completeness/hash-parity loaders & tests (196 pytest passed, 8 shared Vitest passed, TS/PY `rules_hash` byte-identical).
 - 2026-11-29 T-031: Implemented pure TS triage engine (`packages/shared/src/triage/{types,ast,normalize,validate,layers,engine}.ts`), independent naive oracle (`tests/naiveOracle.ts`), mutation-checking suite (`0` surviving across `80+` single-threshold `±1` mutations), canonical JSON + integer-only output with explicit `urgency`, and generated 143 oracle-verified boundary scenarios (`data/scenarios/boundary_generated.json`) using age-plausible vitals (`why` on every row). Full `/verify` before commit: `ruff` pass, `mypy app` 36 files 0 errors, `pytest -q` 196 passed, `pytest -m golden` 1 passed, `pnpm lint` 0 errors, `pnpm typecheck` 0 errors, `pnpm test` 18 passed (13 shared + 5 web), `pnpm check:i18n` 8 namespaces verified, `pnpm check:contract` schema matched, `vite build` clean (`7.48s`), `pnpm test:e2e -- --grep "@offline"` 1 passed (`10.5s`), `pnpm audit --audit-level=high` 0 high/critical (`3` moderate), `pip-audit --local` 0 issues on `requirements.txt` runtime packages (dev `pytest 8.3.4` + venv `setuptools 65.5.0` flagged).
+- 2026-11-29 T-032..T-035, T-037a: Implemented pure Python triage engine (`apps/api/app/triage/{models,ast_eval,normalize,validate,layers,engine,cli_parity}.py`), cross-engine byte-exact parity runners (`pnpm test:golden`, `pytest -m golden`, `.github/workflows/ci.yml` `golden-parity` job), 30 hand-written clinical vignettes (`data/scenarios/clinical_vignettes.json`, 173 total scenarios incl. `adult-sunita-001`), property tests (`10,000` seeded random cases in TS + `250` Hypothesis examples in Python enforcing fusion monotonicity, Stage B >= Stage A, and additive-evidence monotonicity), and generated `docs/results/clinician_review_pack.md` via `scripts/generate_clinician_review_pack.mjs` (paused after T-037a for clinician review).
 
 ### Sanity sample: 15 hand-verified boundary scenarios (`data/scenarios/boundary_generated.json`)
 | ID | Pathway | Level | Urgency | NEWS2 | Fired Rule IDs | Verification Note |
