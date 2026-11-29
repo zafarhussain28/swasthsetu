@@ -275,6 +275,7 @@ class TriageResult(Base):
     )
     engine_version: Mapped[str] = mapped_column(String(32), nullable=False)
     rules_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    rules_hash: Mapped[str] = mapped_column(String(64), nullable=False, server_default="")
     upgraded_from: Mapped[TriageLevel | None] = mapped_column(
         _pg_enum(TriageLevel, "triage_level"), nullable=True
     )

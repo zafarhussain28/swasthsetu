@@ -1,0 +1,739 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://swasthsetu.local/schemas/triage_rules.schema.json",
+  "title": "SwasthSetu Triage Rules v1 Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "clinician_review",
+    "reviewed_by",
+    "reviewed_at",
+    "units",
+    "vital_validation",
+    "age_pathways",
+    "required_vitals_by_pathway",
+    "news2",
+    "older_child_policy",
+    "danger_signs",
+    "rules",
+    "missing_data",
+    "emergency_numbers",
+    "proposed_additions"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+    "reviewed_by": { "type": ["string", "null"] },
+    "reviewed_at": { "type": ["string", "null"] },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["temperature_canonical", "temperature_conversion"],
+      "properties": {
+        "temperature_canonical": { "const": "temp_dc" },
+        "temperature_conversion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "formula",
+            "rounding",
+            "max_input_decimals",
+            "test_vectors",
+            "clinician_review",
+            "reviewed_by",
+            "reviewed_at",
+            "source_doc",
+            "notes"
+          ],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "formula": { "const": "((temp_df - 320) * 5 + 4) // 9" },
+            "rounding": { "const": "half_up_integer_tenths_c" },
+            "max_input_decimals": { "const": 1 },
+            "test_vectors": {
+              "type": "array",
+              "minItems": 4,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["input_f_tenths", "expected_temp_dc", "display_c"],
+                "properties": {
+                  "input_f_tenths": { "type": "integer" },
+                  "expected_temp_dc": { "type": "integer" },
+                  "display_c": { "type": "string" }
+                }
+              }
+            },
+            "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+            "reviewed_by": { "type": ["string", "null"] },
+            "reviewed_at": { "type": ["string", "null"] },
+            "source_doc": { "type": "string", "minLength": 1 },
+            "notes": { "type": "string" }
+          }
+        }
+      }
+    },
+    "vital_validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "integer_fields",
+        "one_decimal_input_fields",
+        "consciousness_values",
+        "default_bounds",
+        "cross_field_blocks",
+        "pathway_overrides",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "integer_fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "one_decimal_input_fields": {
+          "type": "array",
+          "items": { "enum": ["temp_c", "temp_f"] }
+        },
+        "consciousness_values": {
+          "type": "array",
+          "minItems": 5,
+          "items": {
+            "enum": ["alert", "new_confusion", "voice", "pain", "unresponsive"]
+          }
+        },
+        "default_bounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pulse", "sbp", "dbp", "spo2", "temp_dc", "resp_rate"],
+          "properties": {
+            "pulse": { "$ref": "#/$defs/VitalBounds" },
+            "sbp": { "$ref": "#/$defs/VitalBounds" },
+            "dbp": { "$ref": "#/$defs/VitalBounds" },
+            "spo2": { "$ref": "#/$defs/VitalBounds" },
+            "temp_dc": { "$ref": "#/$defs/VitalBounds" },
+            "resp_rate": { "$ref": "#/$defs/VitalBounds" }
+          }
+        },
+        "cross_field_blocks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "field_a", "op", "field_b", "reason_key"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "field_a": { "type": "string" },
+              "op": { "enum": ["gte", "gt", "lte", "lt", "eq"] },
+              "field_b": { "type": "string" },
+              "reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" }
+            }
+          }
+        },
+        "pathway_overrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["neonate"],
+          "properties": {
+            "neonate": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["resp_rate"],
+              "properties": {
+                "resp_rate": { "$ref": "#/$defs/VitalBoundsWithReview" }
+              }
+            }
+          }
+        },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "age_pathways": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["conversion_factors", "primary_bands", "maternal_overlay"],
+      "properties": {
+        "conversion_factors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["days_per_year", "days_per_month", "months_per_year"],
+          "properties": {
+            "days_per_year": { "type": "integer", "const": 365 },
+            "days_per_month": { "type": "integer", "const": 30 },
+            "months_per_year": { "type": "integer", "const": 12 }
+          }
+        },
+        "primary_bands": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "pathway",
+              "min_age_days",
+              "max_age_days",
+              "min_months",
+              "max_months",
+              "reason_key",
+              "clinician_review",
+              "reviewed_by",
+              "reviewed_at",
+              "source_doc",
+              "notes"
+            ],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "pathway": { "enum": ["neonate", "child", "older_child", "adult"] },
+              "min_age_days": { "type": ["integer", "null"] },
+              "max_age_days": { "type": ["integer", "null"] },
+              "min_months": { "type": ["integer", "null"] },
+              "max_months": { "type": ["integer", "null"] },
+              "reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+              "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+              "reviewed_by": { "type": ["string", "null"] },
+              "reviewed_at": { "type": ["string", "null"] },
+              "source_doc": { "type": "string", "minLength": 1 },
+              "notes": { "type": "string" }
+            }
+          }
+        },
+        "maternal_overlay": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "pathway",
+            "applies_in_addition",
+            "max_postpartum_weeks",
+            "condition",
+            "reason_key",
+            "clinician_review",
+            "reviewed_by",
+            "reviewed_at",
+            "source_doc",
+            "notes"
+          ],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "pathway": { "const": "maternal" },
+            "applies_in_addition": { "const": true },
+            "max_postpartum_weeks": { "type": "integer", "minimum": 1 },
+            "condition": { "$ref": "#/$defs/AstCondition" },
+            "reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+            "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+            "reviewed_by": { "type": ["string", "null"] },
+            "reviewed_at": { "type": ["string", "null"] },
+            "source_doc": { "type": "string", "minLength": 1 },
+            "notes": { "type": "string" }
+          }
+        }
+      }
+    },
+    "required_vitals_by_pathway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adult", "maternal", "child", "older_child", "neonate"],
+      "properties": {
+        "adult": { "$ref": "#/$defs/RequiredVitalsSpec" },
+        "maternal": { "$ref": "#/$defs/RequiredVitalsSpec" },
+        "child": { "$ref": "#/$defs/RequiredVitalsSpec" },
+        "older_child": { "$ref": "#/$defs/RequiredVitalsSpec" },
+        "neonate": { "$ref": "#/$defs/RequiredVitalsSpec" }
+      }
+    },
+    "news2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "use_scale2",
+        "applies_to",
+        "secondary_check_for",
+        "abnormal_vital_definition",
+        "tables",
+        "aggregate_mapping",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "use_scale2": { "type": "boolean" },
+        "applies_to": { "type": "array", "items": { "$ref": "#/$defs/Pathway" } },
+        "secondary_check_for": { "type": "array", "items": { "type": "string" } },
+        "abnormal_vital_definition": { "const": "any_parameter_news2_score_3" },
+        "tables": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "resp_rate",
+            "spo2",
+            "on_supplemental_o2",
+            "sbp",
+            "pulse",
+            "consciousness",
+            "temp_dc"
+          ],
+          "properties": {
+            "resp_rate": { "type": "array", "items": { "$ref": "#/$defs/IntegerBand" } },
+            "spo2": { "type": "array", "items": { "$ref": "#/$defs/IntegerBand" } },
+            "on_supplemental_o2": { "type": "array", "items": { "$ref": "#/$defs/BooleanScore" } },
+            "sbp": { "type": "array", "items": { "$ref": "#/$defs/IntegerBand" } },
+            "pulse": { "type": "array", "items": { "$ref": "#/$defs/IntegerBand" } },
+            "consciousness": { "type": "array", "items": { "$ref": "#/$defs/EnumScore" } },
+            "temp_dc": { "type": "array", "items": { "$ref": "#/$defs/IntegerBand" } }
+          }
+        },
+        "aggregate_mapping": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "red_min_score",
+            "yellow_same_day_min",
+            "yellow_same_day_max",
+            "yellow_same_day_flag",
+            "single_param_score",
+            "single_param_min_level",
+            "green_max_score",
+            "red_reason_key",
+            "yellow_same_day_reason_key",
+            "single_param_reason_key"
+          ],
+          "properties": {
+            "red_min_score": { "type": "integer", "const": 7 },
+            "yellow_same_day_min": { "type": "integer", "const": 5 },
+            "yellow_same_day_max": { "type": "integer", "const": 6 },
+            "yellow_same_day_flag": { "const": "urgency=same_day" },
+            "single_param_score": { "type": "integer", "const": 3 },
+            "single_param_min_level": { "const": "YELLOW" },
+            "green_max_score": { "type": "integer", "const": 4 },
+            "red_reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+            "yellow_same_day_reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+            "single_param_reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" }
+          }
+        },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "older_child_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "uses_adult_danger_signs",
+        "computes_news2_aggregate",
+        "single3_min_level",
+        "single3_reason_key",
+        "clinician_question",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "uses_adult_danger_signs": { "const": true },
+        "computes_news2_aggregate": { "const": false },
+        "single3_min_level": { "const": "YELLOW" },
+        "single3_reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+        "clinician_question": { "type": "string", "minLength": 1 },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "danger_signs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/DangerSignItem" }
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/RuleItem" }
+    },
+    "missing_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "missing_required_vital_level",
+        "missing_required_vital_reason_key",
+        "multiple_critical_missing_min_count",
+        "multiple_critical_missing_level",
+        "multiple_critical_missing_flag",
+        "multiple_critical_missing_reason_key",
+        "not_sure_default_level",
+        "not_sure_escalate_level",
+        "not_sure_re_ask_flag_prefix",
+        "not_sure_default_reason_key",
+        "not_sure_escalated_reason_key",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "missing_required_vital_level": { "$ref": "#/$defs/TriageLevel" },
+        "missing_required_vital_reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+        "multiple_critical_missing_min_count": { "type": "integer", "minimum": 1 },
+        "multiple_critical_missing_level": { "$ref": "#/$defs/TriageLevel" },
+        "multiple_critical_missing_flag": { "type": "string", "minLength": 1 },
+        "multiple_critical_missing_reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+        "not_sure_default_level": { "$ref": "#/$defs/TriageLevel" },
+        "not_sure_escalate_level": { "$ref": "#/$defs/TriageLevel" },
+        "not_sure_re_ask_flag_prefix": { "type": "string", "minLength": 1 },
+        "not_sure_default_reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+        "not_sure_escalated_reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "emergency_numbers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ambulance",
+        "unified",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "ambulance": { "type": "string" },
+        "unified": { "type": "string" },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "proposed_additions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ProposedAdditionItem" }
+    }
+  },
+  "$defs": {
+    "ClinicianReviewStatus": {
+      "enum": ["pending", "approved", "changed", "rejected"]
+    },
+    "TriageLevel": {
+      "enum": ["RED", "YELLOW", "GREEN"]
+    },
+    "Pathway": {
+      "enum": ["adult", "maternal", "child", "older_child", "neonate"]
+    },
+    "VitalField": {
+      "enum": ["pulse", "sbp", "dbp", "spo2", "temp_dc", "resp_rate", "consciousness"]
+    },
+    "VitalBounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hard_min", "hard_max", "confirm_min", "confirm_max"],
+      "properties": {
+        "hard_min": { "type": "integer" },
+        "hard_max": { "type": "integer" },
+        "confirm_min": { "type": ["integer", "null"] },
+        "confirm_max": { "type": ["integer", "null"] }
+      }
+    },
+    "VitalBoundsWithReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "hard_min",
+        "hard_max",
+        "confirm_min",
+        "confirm_max",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "hard_min": { "type": "integer" },
+        "hard_max": { "type": "integer" },
+        "confirm_min": { "type": ["integer", "null"] },
+        "confirm_max": { "type": ["integer", "null"] },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "RequiredVitalsSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "required_vitals",
+        "optional_vitals",
+        "critical_vitals",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "required_vitals": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/VitalField" } },
+        "optional_vitals": { "type": "array", "items": { "$ref": "#/$defs/VitalField" } },
+        "critical_vitals": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/VitalField" } },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "IntegerBand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max", "points"],
+      "properties": {
+        "min": { "type": ["integer", "null"] },
+        "max": { "type": ["integer", "null"] },
+        "points": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "BooleanScore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "points"],
+      "properties": {
+        "value": { "type": "boolean" },
+        "points": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "EnumScore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["values", "points"],
+      "properties": {
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "enum": ["alert", "new_confusion", "voice", "pain", "unresponsive"] }
+        },
+        "points": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "AstCondition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "field", "value"],
+          "properties": {
+            "op": { "enum": ["lt", "lte", "gt", "gte", "eq"] },
+            "field": { "type": "string", "minLength": 1 },
+            "value": { "type": ["integer", "string", "boolean"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "field", "min", "max"],
+          "properties": {
+            "op": { "const": "between" },
+            "field": { "type": "string", "minLength": 1 },
+            "min": { "type": "integer" },
+            "max": { "type": "integer" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "field", "values"],
+          "properties": {
+            "op": { "const": "in" },
+            "field": { "type": "string", "minLength": 1 },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": ["integer", "string"] }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "conditions"],
+          "properties": {
+            "op": { "enum": ["and", "or"] },
+            "conditions": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/AstCondition" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["op", "condition"],
+          "properties": {
+            "op": { "const": "not" },
+            "condition": { "$ref": "#/$defs/AstCondition" }
+          }
+        }
+      ]
+    },
+    "DangerSignItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "active",
+        "pathways",
+        "level",
+        "label_key",
+        "reason_key",
+        "icon",
+        "linked_vital_condition",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "active": { "const": true },
+        "pathways": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Pathway" } },
+        "level": { "enum": ["RED", "YELLOW"] },
+        "label_key": { "type": "string", "pattern": "^ds\\.[a-z0-9_]+$" },
+        "reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+        "icon": { "type": "string", "minLength": 1 },
+        "linked_vital_condition": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/AstCondition" }
+          ]
+        },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "RuleItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "active",
+        "category",
+        "level",
+        "pathways",
+        "condition",
+        "reason_key",
+        "explain_params",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "active": { "type": "boolean" },
+        "category": {
+          "enum": [
+            "adult_hard_red_vital",
+            "adult_single3_escalate",
+            "older_child_universal_red",
+            "maternal_vital",
+            "child_vital",
+            "child_fast_breathing",
+            "neonate_vital",
+            "compound_red",
+            "atypical"
+          ]
+        },
+        "level": { "$ref": "#/$defs/TriageLevel" },
+        "pathways": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Pathway" } },
+        "condition": { "$ref": "#/$defs/AstCondition" },
+        "reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+        "explain_params": { "type": "array", "items": { "type": "string" } },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "ProposedAdditionItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "active",
+        "kind",
+        "level",
+        "pathways",
+        "reason_key",
+        "clinician_review",
+        "reviewed_by",
+        "reviewed_at",
+        "source_doc",
+        "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "active": { "const": false },
+        "kind": { "enum": ["danger_sign", "rule"] },
+        "level": { "$ref": "#/$defs/TriageLevel" },
+        "pathways": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Pathway" } },
+        "reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+        "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+        "reviewed_by": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"] },
+        "source_doc": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

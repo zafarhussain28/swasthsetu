@@ -1,0 +1,1832 @@
+{
+  "$schema": "./triage_rules.schema.json",
+  "version": "1.0.0",
+  "clinician_review": "pending",
+  "reviewed_by": null,
+  "reviewed_at": null,
+  "units": {
+    "temperature_canonical": "temp_dc",
+    "temperature_conversion": {
+      "id": "unit_temp_f_to_dc",
+      "formula": "((temp_df - 320) * 5 + 4) // 9",
+      "rounding": "half_up_integer_tenths_c",
+      "max_input_decimals": 1,
+      "test_vectors": [
+        { "input_f_tenths": 986, "expected_temp_dc": 370, "display_c": "37.0" },
+        { "input_f_tenths": 1004, "expected_temp_dc": 380, "display_c": "38.0" },
+        { "input_f_tenths": 1008, "expected_temp_dc": 382, "display_c": "38.2" },
+        { "input_f_tenths": 1022, "expected_temp_dc": 390, "display_c": "39.0" },
+        { "input_f_tenths": 860, "expected_temp_dc": 300, "display_c": "30.0" },
+        { "input_f_tenths": 1130, "expected_temp_dc": 450, "display_c": "45.0" }
+      ],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §2",
+      "notes": "Integer arithmetic only; reject >1 decimal place on temperature inputs; all other vitals integers."
+    }
+  },
+  "vital_validation": {
+    "id": "vital_validation_v1",
+    "integer_fields": [
+      "pulse",
+      "sbp",
+      "dbp",
+      "spo2",
+      "resp_rate",
+      "age_days",
+      "age_months",
+      "age_years",
+      "postpartum_weeks"
+    ],
+    "one_decimal_input_fields": ["temp_c", "temp_f"],
+    "consciousness_values": ["alert", "new_confusion", "voice", "pain", "unresponsive"],
+    "default_bounds": {
+      "pulse": { "hard_min": 20, "hard_max": 250, "confirm_min": 35, "confirm_max": 180 },
+      "sbp": { "hard_min": 40, "hard_max": 300, "confirm_min": 70, "confirm_max": 230 },
+      "dbp": { "hard_min": 20, "hard_max": 200, "confirm_min": null, "confirm_max": null },
+      "spo2": { "hard_min": 50, "hard_max": 100, "confirm_min": 80, "confirm_max": null },
+      "temp_dc": { "hard_min": 300, "hard_max": 450, "confirm_min": 340, "confirm_max": 410 },
+      "resp_rate": { "hard_min": 4, "hard_max": 70, "confirm_min": 8, "confirm_max": 40 }
+    },
+    "cross_field_blocks": [
+      {
+        "id": "dbp_gte_sbp",
+        "field_a": "dbp",
+        "op": "gte",
+        "field_b": "sbp",
+        "reason_key": "triage.reason.invalid_dbp_gte_sbp"
+      }
+    ],
+    "pathway_overrides": {
+      "neonate": {
+        "resp_rate": {
+          "id": "neonate_resp_rate_bounds",
+          "hard_min": 4,
+          "hard_max": 100,
+          "confirm_min": 8,
+          "confirm_max": 60,
+          "clinician_review": "pending",
+          "reviewed_by": null,
+          "reviewed_at": null,
+          "source_doc": "MEMORY.md D-28, OQ-9 & docs/05 §2, §4",
+          "notes": "TODO(clinical-review): confirm neonate RR form hard-block >100 and confirm prompt >60 vs engine RED cutoff >70."
+        }
+      }
+    },
+    "clinician_review": "pending",
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "source_doc": "docs/05_TRIAGE_ENGINE.md §2",
+    "notes": "Bounds copied verbatim from docs/05 §2 table with neonate RR override per D-28."
+  },
+  "age_pathways": {
+    "conversion_factors": {
+      "days_per_year": 365,
+      "days_per_month": 30,
+      "months_per_year": 12
+    },
+    "primary_bands": [
+      {
+        "id": "pathway_neonate",
+        "pathway": "neonate",
+        "min_age_days": 0,
+        "max_age_days": 28,
+        "min_months": 0,
+        "max_months": 0,
+        "reason_key": "triage.reason.pathway_neonate",
+        "clinician_review": "pending",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+        "notes": "Neonate: 0 to 28 days inclusive."
+      },
+      {
+        "id": "pathway_child",
+        "pathway": "child",
+        "min_age_days": 29,
+        "max_age_days": null,
+        "min_months": 0,
+        "max_months": 59,
+        "reason_key": "triage.reason.pathway_child",
+        "clinician_review": "pending",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+        "notes": "Child: 29 days through 59 months (under 5 years)."
+      },
+      {
+        "id": "pathway_older_child",
+        "pathway": "older_child",
+        "min_age_days": null,
+        "max_age_days": null,
+        "min_months": 60,
+        "max_months": 191,
+        "reason_key": "triage.reason.pathway_older_child",
+        "clinician_review": "pending",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "source_doc": "triage_rules decision",
+        "notes": "TODO(clinical-review): 5 to under 16 years boundary pending clinician confirmation of pediatric/PEWS thresholds."
+      },
+      {
+        "id": "pathway_adult",
+        "pathway": "adult",
+        "min_age_days": null,
+        "max_age_days": null,
+        "min_months": 192,
+        "max_months": null,
+        "reason_key": "triage.reason.pathway_adult",
+        "clinician_review": "pending",
+        "reviewed_by": null,
+        "reviewed_at": null,
+        "source_doc": "docs/05_TRIAGE_ENGINE.md §3",
+        "notes": "TODO(clinical-review): Adult threshold at >=16 years (192 months)."
+      }
+    ],
+    "maternal_overlay": {
+      "id": "pathway_maternal_overlay",
+      "pathway": "maternal",
+      "applies_in_addition": true,
+      "max_postpartum_weeks": 6,
+      "condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "eq", "field": "is_pregnant", "value": true },
+          { "op": "between", "field": "postpartum_weeks", "min": 0, "max": 6 }
+        ]
+      },
+      "reason_key": "triage.reason.pathway_maternal",
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §3, §4",
+      "notes": "Applies in addition to the age pathway when pregnant (any trimester) or <=6 weeks postpartum at any age."
+    }
+  },
+  "required_vitals_by_pathway": {
+    "adult": {
+      "id": "req_vitals_adult",
+      "required_vitals": ["pulse", "sbp", "spo2", "temp_dc", "resp_rate", "consciousness"],
+      "optional_vitals": ["dbp"],
+      "critical_vitals": ["spo2", "sbp", "resp_rate", "consciousness"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §10",
+      "notes": "Adult NEWS2 core measurements."
+    },
+    "maternal": {
+      "id": "req_vitals_maternal",
+      "required_vitals": ["pulse", "sbp", "spo2", "temp_dc", "resp_rate", "consciousness"],
+      "optional_vitals": ["dbp"],
+      "critical_vitals": ["spo2", "sbp", "resp_rate", "consciousness"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §3, §4, §10",
+      "notes": "TODO(clinical-review): confirm whether dbp should be required on maternal encounters for severe hypertension detection."
+    },
+    "child": {
+      "id": "req_vitals_child",
+      "required_vitals": ["spo2", "resp_rate", "temp_dc", "consciousness"],
+      "optional_vitals": ["pulse", "sbp", "dbp"],
+      "critical_vitals": ["spo2", "resp_rate", "consciousness"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "SBP omitted and pulse optional for child under 5 so unmeasured cuff BP does not trigger constant YELLOW."
+    },
+    "older_child": {
+      "id": "req_vitals_older_child",
+      "required_vitals": ["spo2", "resp_rate", "temp_dc", "consciousness"],
+      "optional_vitals": ["pulse", "sbp", "dbp"],
+      "critical_vitals": ["spo2", "resp_rate", "consciousness"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "TODO(clinical-review): confirm whether SBP/pulse should be required for 5 to under 16 years."
+    },
+    "neonate": {
+      "id": "req_vitals_neonate",
+      "required_vitals": ["spo2", "resp_rate", "temp_dc", "consciousness"],
+      "optional_vitals": ["pulse", "sbp", "dbp"],
+      "critical_vitals": ["spo2", "resp_rate", "temp_dc", "consciousness"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate temperature and respiratory distress are critical; SBP is not required."
+    }
+  },
+  "news2": {
+    "id": "news2_scale1_adult",
+    "use_scale2": false,
+    "applies_to": ["adult"],
+    "secondary_check_for": ["maternal_adult", "older_child_single3_only"],
+    "abnormal_vital_definition": "any_parameter_news2_score_3",
+    "tables": {
+      "resp_rate": [
+        { "min": null, "max": 8, "points": 3 },
+        { "min": 9, "max": 11, "points": 1 },
+        { "min": 12, "max": 20, "points": 0 },
+        { "min": 21, "max": 24, "points": 2 },
+        { "min": 25, "max": null, "points": 3 }
+      ],
+      "spo2": [
+        { "min": null, "max": 91, "points": 3 },
+        { "min": 92, "max": 93, "points": 2 },
+        { "min": 94, "max": 95, "points": 1 },
+        { "min": 96, "max": null, "points": 0 }
+      ],
+      "on_supplemental_o2": [
+        { "value": false, "points": 0 },
+        { "value": true, "points": 2 }
+      ],
+      "sbp": [
+        { "min": null, "max": 90, "points": 3 },
+        { "min": 91, "max": 100, "points": 2 },
+        { "min": 101, "max": 110, "points": 1 },
+        { "min": 111, "max": 219, "points": 0 },
+        { "min": 220, "max": null, "points": 3 }
+      ],
+      "pulse": [
+        { "min": null, "max": 40, "points": 3 },
+        { "min": 41, "max": 50, "points": 1 },
+        { "min": 51, "max": 90, "points": 0 },
+        { "min": 91, "max": 110, "points": 1 },
+        { "min": 111, "max": 130, "points": 2 },
+        { "min": 131, "max": null, "points": 3 }
+      ],
+      "consciousness": [
+        { "values": ["alert"], "points": 0 },
+        { "values": ["new_confusion", "voice", "pain", "unresponsive"], "points": 3 }
+      ],
+      "temp_dc": [
+        { "min": null, "max": 350, "points": 3 },
+        { "min": 351, "max": 360, "points": 1 },
+        { "min": 361, "max": 380, "points": 0 },
+        { "min": 381, "max": 390, "points": 1 },
+        { "min": 391, "max": null, "points": 2 }
+      ]
+    },
+    "aggregate_mapping": {
+      "red_min_score": 7,
+      "yellow_same_day_min": 5,
+      "yellow_same_day_max": 6,
+      "yellow_same_day_flag": "urgency=same_day",
+      "single_param_score": 3,
+      "single_param_min_level": "YELLOW",
+      "green_max_score": 4,
+      "red_reason_key": "triage.reason.news2_high_ge_7",
+      "yellow_same_day_reason_key": "triage.reason.news2_medium_5_6",
+      "single_param_reason_key": "triage.reason.news2_single_param_3"
+    },
+    "clinician_review": "pending",
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "source_doc": "docs/05_TRIAGE_ENGINE.md §3",
+    "notes": "RCP NEWS2 Scale 1; 0-4 maps to GREEN unless single-param=3, danger signs, hard rules, or missing data apply."
+  },
+  "older_child_policy": {
+    "id": "older_child_interim_policy",
+    "uses_adult_danger_signs": true,
+    "computes_news2_aggregate": false,
+    "single3_min_level": "YELLOW",
+    "single3_reason_key": "triage.reason.older_child_single_vital_3",
+    "clinician_question": "What vital-sign thresholds or pediatric score (e.g., PEWS) should be used for children aged 5 to under 16 years instead of interim adult single-3 escalation?",
+    "clinician_review": "pending",
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "source_doc": "Triage specification (T-030 decision #1)",
+    "notes": "TODO(clinical-review): Do not invent pediatric vitals thresholds; evaluate adult danger signs + universal hard-RED (consciousness!=alert, convulsions, SpO2<=91) + min YELLOW on any adult NEWS2 band scoring 3."
+  },
+  "danger_signs": [
+    {
+      "id": "chest_pain",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.chest_pain",
+      "reason_key": "triage.reason.ds_chest_pain",
+      "icon": "heart-pulse",
+      "linked_vital_condition": { "op": "eq", "field": "derived.any_news2_score_3", "value": true },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Chest pain/pressure (esp. with sweating, arm/jaw radiation, or breathlessness)."
+    },
+    {
+      "id": "severe_breathing_difficulty",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.severe_breathing_difficulty",
+      "reason_key": "triage.reason.ds_severe_breathing_difficulty",
+      "icon": "wind",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lte", "field": "vitals.spo2", "value": 93 },
+          { "op": "gte", "field": "vitals.resp_rate", "value": 25 },
+          { "op": "lte", "field": "vitals.resp_rate", "value": 8 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Severe difficulty breathing / cannot speak full sentences."
+    },
+    {
+      "id": "unconscious",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.unconscious",
+      "reason_key": "triage.reason.ds_unconscious",
+      "icon": "activity",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Unconscious or not responding normally."
+    },
+    {
+      "id": "seizure",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.seizure",
+      "reason_key": "triage.reason.ds_seizure",
+      "icon": "zap",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Seizure now or just occurred."
+    },
+    {
+      "id": "stroke_signs",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.stroke_signs",
+      "reason_key": "triage.reason.ds_stroke_signs",
+      "icon": "brain",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          {
+            "op": "in",
+            "field": "vitals.consciousness",
+            "values": ["new_confusion", "voice", "pain", "unresponsive"]
+          },
+          { "op": "gte", "field": "vitals.sbp", "value": 220 },
+          { "op": "lte", "field": "vitals.sbp", "value": 90 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Stroke signs (face droop, arm/leg weakness, slurred speech, sudden confusion)."
+    },
+    {
+      "id": "severe_bleeding",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.severe_bleeding",
+      "reason_key": "triage.reason.ds_severe_bleeding",
+      "icon": "droplets",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lte", "field": "vitals.sbp", "value": 90 },
+          { "op": "gte", "field": "vitals.pulse", "value": 131 },
+          { "op": "lte", "field": "vitals.pulse", "value": 40 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Severe bleeding / vomiting blood / black stool."
+    },
+    {
+      "id": "snakebite",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.snakebite",
+      "reason_key": "triage.reason.ds_snakebite",
+      "icon": "alert-triangle",
+      "linked_vital_condition": { "op": "eq", "field": "derived.any_news2_score_3", "value": true },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Snakebite."
+    },
+    {
+      "id": "poisoning_overdose",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.poisoning_overdose",
+      "reason_key": "triage.reason.ds_poisoning_overdose",
+      "icon": "skull",
+      "linked_vital_condition": { "op": "eq", "field": "derived.any_news2_score_3", "value": true },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Ingestion of poison/pesticide/overdose."
+    },
+    {
+      "id": "severe_burns",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.severe_burns",
+      "reason_key": "triage.reason.ds_severe_burns",
+      "icon": "flame",
+      "linked_vital_condition": { "op": "eq", "field": "derived.any_news2_score_3", "value": true },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Severe burns."
+    },
+    {
+      "id": "drowning",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.drowning",
+      "reason_key": "triage.reason.ds_drowning",
+      "icon": "waves",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lte", "field": "vitals.spo2", "value": 93 },
+          {
+            "op": "in",
+            "field": "vitals.consciousness",
+            "values": ["new_confusion", "voice", "pain", "unresponsive"]
+          }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Drowning/near-drowning."
+    },
+    {
+      "id": "self_harm",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.self_harm",
+      "reason_key": "triage.reason.ds_self_harm",
+      "icon": "shield-alert",
+      "linked_vital_condition": { "op": "eq", "field": "derived.any_news2_score_3", "value": true },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Self-harm attempt or stated intent."
+    },
+    {
+      "id": "sudden_severe_headache",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.sudden_severe_headache",
+      "reason_key": "triage.reason.ds_sudden_severe_headache",
+      "icon": "zap",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "gte", "field": "vitals.sbp", "value": 220 },
+          {
+            "op": "in",
+            "field": "vitals.consciousness",
+            "values": ["new_confusion", "voice", "pain", "unresponsive"]
+          }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Sudden severe headache ('worst ever')."
+    },
+    {
+      "id": "severe_abdominal_pain",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "RED",
+      "label_key": "ds.severe_abdominal_pain",
+      "reason_key": "triage.reason.ds_severe_abdominal_pain",
+      "icon": "alert-octagon",
+      "linked_vital_condition": { "op": "eq", "field": "derived.any_news2_score_3", "value": true },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Severe abdominal pain with rigid abdomen or collapse."
+    },
+    {
+      "id": "fever_gt_3_days",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "YELLOW",
+      "label_key": "ds.fever_gt_3_days",
+      "reason_key": "triage.reason.ds_fever_gt_3_days",
+      "icon": "thermometer",
+      "linked_vital_condition": null,
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Adult YELLOW: fever > 3 days."
+    },
+    {
+      "id": "persistent_vomiting_diarrhoea",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "YELLOW",
+      "label_key": "ds.persistent_vomiting_diarrhoea",
+      "reason_key": "triage.reason.ds_persistent_vomiting_diarrhoea",
+      "icon": "alert-circle",
+      "linked_vital_condition": null,
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Adult YELLOW: persistent vomiting/diarrhoea with weakness."
+    },
+    {
+      "id": "diabetic_hyperglycemia_symptoms",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "YELLOW",
+      "label_key": "ds.diabetic_hyperglycemia_symptoms",
+      "reason_key": "triage.reason.ds_diabetic_hyperglycemia_symptoms",
+      "icon": "droplet",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Adult YELLOW (treats as RED if drowsy/confused via compound rule): blood sugar symptoms in known diabetic."
+    },
+    {
+      "id": "leg_swelling_orthopnea",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "YELLOW",
+      "label_key": "ds.leg_swelling_orthopnea",
+      "reason_key": "triage.reason.ds_leg_swelling_orthopnea",
+      "icon": "footprints",
+      "linked_vital_condition": null,
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Adult YELLOW: new swelling of legs with breathlessness on lying flat."
+    },
+    {
+      "id": "moderate_injury",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "YELLOW",
+      "label_key": "ds.moderate_injury",
+      "reason_key": "triage.reason.ds_moderate_injury",
+      "icon": "bandage",
+      "linked_vital_condition": null,
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Adult YELLOW: moderate injury."
+    },
+    {
+      "id": "productive_cough_fever_fast_breathing",
+      "active": true,
+      "pathways": ["adult", "older_child"],
+      "level": "YELLOW",
+      "label_key": "ds.productive_cough_fever_fast_breathing",
+      "reason_key": "triage.reason.ds_productive_cough_fever_fast_breathing",
+      "icon": "wind",
+      "linked_vital_condition": null,
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Adult YELLOW: productive cough with fever and fast breathing."
+    },
+    {
+      "id": "maternal_vaginal_bleeding",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_vaginal_bleeding",
+      "reason_key": "triage.reason.ds_maternal_vaginal_bleeding",
+      "icon": "droplets",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lte", "field": "vitals.sbp", "value": 90 },
+          { "op": "gte", "field": "vitals.pulse", "value": 131 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Maternal hard-RED: vaginal bleeding."
+    },
+    {
+      "id": "maternal_convulsions",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_convulsions",
+      "reason_key": "triage.reason.ds_maternal_convulsions",
+      "icon": "zap",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Maternal hard-RED: convulsions/fits."
+    },
+    {
+      "id": "maternal_headache_blurred_vision",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_headache_blurred_vision",
+      "reason_key": "triage.reason.ds_maternal_headache_blurred_vision",
+      "icon": "eye-off",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "gte", "field": "vitals.sbp", "value": 160 },
+          { "op": "gte", "field": "vitals.dbp", "value": 110 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Maternal hard-RED: severe headache with blurred vision."
+    },
+    {
+      "id": "maternal_severe_hypertension",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_severe_hypertension",
+      "reason_key": "triage.reason.ds_maternal_severe_hypertension",
+      "icon": "heart-pulse",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "gte", "field": "vitals.sbp", "value": 160 },
+          { "op": "gte", "field": "vitals.dbp", "value": 110 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "TODO(clinical-review): severe hypertension SBP >= 160 or DBP >= 110."
+    },
+    {
+      "id": "maternal_reduced_fetal_movement",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_reduced_fetal_movement",
+      "reason_key": "triage.reason.ds_maternal_reduced_fetal_movement",
+      "icon": "baby",
+      "linked_vital_condition": { "op": "eq", "field": "derived.any_news2_score_3", "value": true },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Maternal hard-RED: reduced/absent fetal movement."
+    },
+    {
+      "id": "maternal_fever",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_fever",
+      "reason_key": "triage.reason.ds_maternal_fever",
+      "icon": "thermometer",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "gte", "field": "vitals.temp_dc", "value": 381 },
+          { "op": "lte", "field": "vitals.temp_dc", "value": 350 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Maternal hard-RED: fever with pregnancy."
+    },
+    {
+      "id": "maternal_preterm_leaking_or_labour",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_preterm_leaking_or_labour",
+      "reason_key": "triage.reason.ds_maternal_preterm_leaking_or_labour",
+      "icon": "alert-triangle",
+      "linked_vital_condition": { "op": "eq", "field": "derived.any_news2_score_3", "value": true },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Maternal hard-RED: leaking fluid or labour pains before 37 weeks."
+    },
+    {
+      "id": "maternal_severe_abdominal_pain",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_severe_abdominal_pain",
+      "reason_key": "triage.reason.ds_maternal_severe_abdominal_pain",
+      "icon": "alert-octagon",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lte", "field": "vitals.sbp", "value": 90 },
+          { "op": "gte", "field": "vitals.pulse", "value": 131 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Maternal hard-RED: severe abdominal pain."
+    },
+    {
+      "id": "maternal_breathlessness_at_rest",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_breathlessness_at_rest",
+      "reason_key": "triage.reason.ds_maternal_breathlessness_at_rest",
+      "icon": "wind",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lte", "field": "vitals.spo2", "value": 93 },
+          { "op": "gte", "field": "vitals.resp_rate", "value": 25 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Maternal hard-RED: breathlessness at rest."
+    },
+    {
+      "id": "maternal_heavy_postpartum_bleeding",
+      "active": true,
+      "pathways": ["maternal"],
+      "level": "RED",
+      "label_key": "ds.maternal_heavy_postpartum_bleeding",
+      "reason_key": "triage.reason.ds_maternal_heavy_postpartum_bleeding",
+      "icon": "droplets",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lte", "field": "vitals.sbp", "value": 90 },
+          { "op": "gte", "field": "vitals.pulse", "value": 131 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Maternal hard-RED: heavy postpartum bleeding."
+    },
+    {
+      "id": "child_unable_to_drink_breastfeed",
+      "active": true,
+      "pathways": ["child"],
+      "level": "RED",
+      "label_key": "ds.child_unable_to_drink_breastfeed",
+      "reason_key": "triage.reason.ds_child_unable_to_drink_breastfeed",
+      "icon": "baby",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child 29d-<5y hard-RED: unable to drink/breastfeed."
+    },
+    {
+      "id": "child_vomits_everything",
+      "active": true,
+      "pathways": ["child"],
+      "level": "RED",
+      "label_key": "ds.child_vomits_everything",
+      "reason_key": "triage.reason.ds_child_vomits_everything",
+      "icon": "alert-circle",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child 29d-<5y hard-RED: vomits everything."
+    },
+    {
+      "id": "child_convulsions",
+      "active": true,
+      "pathways": ["child"],
+      "level": "RED",
+      "label_key": "ds.child_convulsions",
+      "reason_key": "triage.reason.ds_child_convulsions",
+      "icon": "zap",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child 29d-<5y hard-RED: convulsions (now or this illness)."
+    },
+    {
+      "id": "child_lethargic_unconscious",
+      "active": true,
+      "pathways": ["child"],
+      "level": "RED",
+      "label_key": "ds.child_lethargic_unconscious",
+      "reason_key": "triage.reason.ds_child_lethargic_unconscious",
+      "icon": "activity",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          {
+            "op": "in",
+            "field": "vitals.consciousness",
+            "values": ["new_confusion", "voice", "pain", "unresponsive"]
+          },
+          { "op": "lt", "field": "vitals.spo2", "value": 90 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child 29d-<5y hard-RED: lethargic/unconscious."
+    },
+    {
+      "id": "child_severe_respiratory_distress",
+      "active": true,
+      "pathways": ["child"],
+      "level": "RED",
+      "label_key": "ds.child_severe_respiratory_distress",
+      "reason_key": "triage.reason.ds_child_severe_respiratory_distress",
+      "icon": "wind",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lt", "field": "vitals.spo2", "value": 90 },
+          {
+            "op": "and",
+            "conditions": [
+              { "op": "lt", "field": "age.canonical_months", "value": 2 },
+              { "op": "gte", "field": "vitals.resp_rate", "value": 60 }
+            ]
+          },
+          {
+            "op": "and",
+            "conditions": [
+              { "op": "between", "field": "age.canonical_months", "min": 2, "max": 11 },
+              { "op": "gte", "field": "vitals.resp_rate", "value": 50 }
+            ]
+          },
+          {
+            "op": "and",
+            "conditions": [
+              { "op": "between", "field": "age.canonical_months", "min": 12, "max": 59 },
+              { "op": "gte", "field": "vitals.resp_rate", "value": 40 }
+            ]
+          }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child 29d-<5y hard-RED: severe respiratory distress (chest indrawing, grunting, stridor when calm)."
+    },
+    {
+      "id": "child_central_cyanosis",
+      "active": true,
+      "pathways": ["child"],
+      "level": "RED",
+      "label_key": "ds.child_central_cyanosis",
+      "reason_key": "triage.reason.ds_child_central_cyanosis",
+      "icon": "alert-triangle",
+      "linked_vital_condition": { "op": "lt", "field": "vitals.spo2", "value": 90 },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child 29d-<5y hard-RED: central cyanosis."
+    },
+    {
+      "id": "child_shock_signs",
+      "active": true,
+      "pathways": ["child"],
+      "level": "RED",
+      "label_key": "ds.child_shock_signs",
+      "reason_key": "triage.reason.ds_child_shock_signs",
+      "icon": "heart-pulse",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lt", "field": "vitals.spo2", "value": 90 },
+          {
+            "op": "in",
+            "field": "vitals.consciousness",
+            "values": ["new_confusion", "voice", "pain", "unresponsive"]
+          }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child 29d-<5y hard-RED: signs of shock (cold hands, weak fast pulse, capillary refill > 3s if worker trained)."
+    },
+    {
+      "id": "child_severe_dehydration",
+      "active": true,
+      "pathways": ["child"],
+      "level": "RED",
+      "label_key": "ds.child_severe_dehydration",
+      "reason_key": "triage.reason.ds_child_severe_dehydration",
+      "icon": "droplets",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child 29d-<5y hard-RED: severe dehydration signs (sunken eyes, skin pinch very slow, drinking poorly)."
+    },
+    {
+      "id": "child_severe_malnutrition_oedema",
+      "active": true,
+      "pathways": ["child"],
+      "level": "RED",
+      "label_key": "ds.child_severe_malnutrition_oedema",
+      "reason_key": "triage.reason.ds_child_severe_malnutrition_oedema",
+      "icon": "alert-octagon",
+      "linked_vital_condition": { "op": "lt", "field": "vitals.spo2", "value": 90 },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child 29d-<5y hard-RED: severe malnutrition visible wasting with oedema."
+    },
+    {
+      "id": "neonate_apnea_gasping",
+      "active": true,
+      "pathways": ["neonate"],
+      "level": "RED",
+      "label_key": "ds.neonate_apnea_gasping",
+      "reason_key": "triage.reason.ds_neonate_apnea_gasping",
+      "icon": "wind",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "gt", "field": "vitals.resp_rate", "value": 70 },
+          { "op": "lt", "field": "vitals.spo2", "value": 91 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate <=28d hard-RED: apnea or gasping."
+    },
+    {
+      "id": "neonate_severe_respiratory_distress",
+      "active": true,
+      "pathways": ["neonate"],
+      "level": "RED",
+      "label_key": "ds.neonate_severe_respiratory_distress",
+      "reason_key": "triage.reason.ds_neonate_severe_respiratory_distress",
+      "icon": "wind",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "gt", "field": "vitals.resp_rate", "value": 70 },
+          { "op": "lt", "field": "vitals.spo2", "value": 91 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate <=28d hard-RED: severe respiratory distress (severe retractions, grunting, RR > 70)."
+    },
+    {
+      "id": "neonate_central_cyanosis",
+      "active": true,
+      "pathways": ["neonate"],
+      "level": "RED",
+      "label_key": "ds.neonate_central_cyanosis",
+      "reason_key": "triage.reason.ds_neonate_central_cyanosis",
+      "icon": "alert-triangle",
+      "linked_vital_condition": { "op": "lt", "field": "vitals.spo2", "value": 91 },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate <=28d hard-RED: central cyanosis or SpO2 < 91."
+    },
+    {
+      "id": "neonate_shock_signs",
+      "active": true,
+      "pathways": ["neonate"],
+      "level": "RED",
+      "label_key": "ds.neonate_shock_signs",
+      "reason_key": "triage.reason.ds_neonate_shock_signs",
+      "icon": "heart-pulse",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lt", "field": "vitals.temp_dc", "value": 355 },
+          { "op": "lt", "field": "vitals.spo2", "value": 91 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate <=28d hard-RED: shock signs (cold, mottled/grey)."
+    },
+    {
+      "id": "neonate_convulsions",
+      "active": true,
+      "pathways": ["neonate"],
+      "level": "RED",
+      "label_key": "ds.neonate_convulsions",
+      "reason_key": "triage.reason.ds_neonate_convulsions",
+      "icon": "zap",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate <=28d hard-RED: convulsions."
+    },
+    {
+      "id": "neonate_lethargy_unresponsive",
+      "active": true,
+      "pathways": ["neonate"],
+      "level": "RED",
+      "label_key": "ds.neonate_lethargy_unresponsive",
+      "reason_key": "triage.reason.ds_neonate_lethargy_unresponsive",
+      "icon": "activity",
+      "linked_vital_condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate <=28d hard-RED: lethargy/unresponsive."
+    },
+    {
+      "id": "neonate_not_feeding",
+      "active": true,
+      "pathways": ["neonate"],
+      "level": "RED",
+      "label_key": "ds.neonate_not_feeding",
+      "reason_key": "triage.reason.ds_neonate_not_feeding",
+      "icon": "baby",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lt", "field": "vitals.temp_dc", "value": 355 },
+          { "op": "gte", "field": "vitals.temp_dc", "value": 380 },
+          {
+            "op": "in",
+            "field": "vitals.consciousness",
+            "values": ["new_confusion", "voice", "pain", "unresponsive"]
+          }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate <=28d hard-RED: not feeding."
+    },
+    {
+      "id": "neonate_bulging_fontanelle",
+      "active": true,
+      "pathways": ["neonate"],
+      "level": "RED",
+      "label_key": "ds.neonate_bulging_fontanelle",
+      "reason_key": "triage.reason.ds_neonate_bulging_fontanelle",
+      "icon": "alert-octagon",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "gte", "field": "vitals.temp_dc", "value": 380 },
+          {
+            "op": "in",
+            "field": "vitals.consciousness",
+            "values": ["new_confusion", "voice", "pain", "unresponsive"]
+          }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate <=28d hard-RED: bulging fontanelle."
+    },
+    {
+      "id": "neonate_umbilical_redness",
+      "active": true,
+      "pathways": ["neonate"],
+      "level": "RED",
+      "label_key": "ds.neonate_umbilical_redness",
+      "reason_key": "triage.reason.ds_neonate_umbilical_redness",
+      "icon": "alert-circle",
+      "linked_vital_condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "gte", "field": "vitals.temp_dc", "value": 380 },
+          { "op": "lt", "field": "vitals.temp_dc", "value": 355 }
+        ]
+      },
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate <=28d hard-RED: umbilical redness spreading."
+    }
+  ],
+  "rules": [
+    {
+      "id": "adult_hard_red_spo2_le_91",
+      "active": true,
+      "category": "adult_hard_red_vital",
+      "level": "RED",
+      "pathways": ["adult"],
+      "condition": { "op": "lte", "field": "vitals.spo2", "value": 91 },
+      "reason_key": "triage.reason.spo2_low_le_91",
+      "explain_params": ["vitals.spo2"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §3",
+      "notes": "Adult hard-RED vital: SpO2 <= 91%."
+    },
+    {
+      "id": "adult_hard_red_sbp_le_90",
+      "active": true,
+      "category": "adult_hard_red_vital",
+      "level": "RED",
+      "pathways": ["adult"],
+      "condition": { "op": "lte", "field": "vitals.sbp", "value": 90 },
+      "reason_key": "triage.reason.sbp_low_le_90",
+      "explain_params": ["vitals.sbp"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §3",
+      "notes": "Adult hard-RED vital: SBP <= 90 mmHg."
+    },
+    {
+      "id": "adult_hard_red_rr_le_8_or_ge_25",
+      "active": true,
+      "category": "adult_hard_red_vital",
+      "level": "RED",
+      "pathways": ["adult"],
+      "condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lte", "field": "vitals.resp_rate", "value": 8 },
+          { "op": "gte", "field": "vitals.resp_rate", "value": 25 }
+        ]
+      },
+      "reason_key": "triage.reason.resp_rate_extreme",
+      "explain_params": ["vitals.resp_rate"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §3",
+      "notes": "Adult hard-RED vital: RR <= 8 or >= 25/min."
+    },
+    {
+      "id": "adult_hard_red_pulse_le_40_or_ge_131",
+      "active": true,
+      "category": "adult_hard_red_vital",
+      "level": "RED",
+      "pathways": ["adult"],
+      "condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lte", "field": "vitals.pulse", "value": 40 },
+          { "op": "gte", "field": "vitals.pulse", "value": 131 }
+        ]
+      },
+      "reason_key": "triage.reason.pulse_extreme",
+      "explain_params": ["vitals.pulse"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §3",
+      "notes": "Adult hard-RED vital: pulse <= 40 or >= 131 bpm."
+    },
+    {
+      "id": "adult_hard_red_consciousness_not_alert",
+      "active": true,
+      "category": "adult_hard_red_vital",
+      "level": "RED",
+      "pathways": ["adult"],
+      "condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "reason_key": "triage.reason.consciousness_not_alert",
+      "explain_params": ["vitals.consciousness"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §3",
+      "notes": "Adult hard-RED vital: consciousness != Alert."
+    },
+    {
+      "id": "adult_single3_temp_low_with_symptoms_red",
+      "active": true,
+      "category": "adult_single3_escalate",
+      "level": "RED",
+      "pathways": ["adult"],
+      "condition": {
+        "op": "and",
+        "conditions": [
+          { "op": "lte", "field": "vitals.temp_dc", "value": 350 },
+          {
+            "op": "or",
+            "conditions": [
+              {
+                "op": "in",
+                "field": "symptoms",
+                "values": [
+                  "chest_pain",
+                  "severe_headache",
+                  "vision_change",
+                  "breathlessness",
+                  "confusion"
+                ]
+              },
+              {
+                "op": "in",
+                "field": "danger_signs_yes",
+                "values": [
+                  "chest_pain",
+                  "sudden_severe_headache",
+                  "maternal_headache_blurred_vision",
+                  "severe_breathing_difficulty"
+                ]
+              },
+              { "op": "eq", "field": "vitals.consciousness", "value": "new_confusion" }
+            ]
+          }
+        ]
+      },
+      "reason_key": "triage.reason.temp_low_escalated",
+      "explain_params": ["vitals.temp_dc"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §3 & MEMORY.md D-31",
+      "notes": "Single-3 temp <= 35.0 C escalates YELLOW -> RED when chest pain, severe headache, vision change, breathlessness, or confusion is present."
+    },
+    {
+      "id": "adult_single3_sbp_high_with_symptoms_red",
+      "active": true,
+      "category": "adult_single3_escalate",
+      "level": "RED",
+      "pathways": ["adult"],
+      "condition": {
+        "op": "and",
+        "conditions": [
+          { "op": "gte", "field": "vitals.sbp", "value": 220 },
+          {
+            "op": "or",
+            "conditions": [
+              {
+                "op": "in",
+                "field": "symptoms",
+                "values": [
+                  "chest_pain",
+                  "severe_headache",
+                  "vision_change",
+                  "breathlessness",
+                  "confusion"
+                ]
+              },
+              {
+                "op": "in",
+                "field": "danger_signs_yes",
+                "values": [
+                  "chest_pain",
+                  "sudden_severe_headache",
+                  "maternal_headache_blurred_vision",
+                  "severe_breathing_difficulty"
+                ]
+              },
+              { "op": "eq", "field": "vitals.consciousness", "value": "new_confusion" }
+            ]
+          }
+        ]
+      },
+      "reason_key": "triage.reason.sbp_high_escalated",
+      "explain_params": ["vitals.sbp"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §3 & MEMORY.md D-31",
+      "notes": "Single-3 SBP >= 220 mmHg escalates YELLOW -> RED when chest pain, severe headache, vision change, breathlessness, or confusion is present."
+    },
+    {
+      "id": "older_child_universal_red_spo2",
+      "active": true,
+      "category": "older_child_universal_red",
+      "level": "RED",
+      "pathways": ["older_child"],
+      "condition": { "op": "lte", "field": "vitals.spo2", "value": 91 },
+      "reason_key": "triage.reason.spo2_low_le_91",
+      "explain_params": ["vitals.spo2"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "Triage specification (T-030 decision #1)",
+      "notes": "TODO(clinical-review): universal SpO2 <= adult NEWS2 cutoff for older_child 5 to <16y."
+    },
+    {
+      "id": "older_child_universal_red_consciousness",
+      "active": true,
+      "category": "older_child_universal_red",
+      "level": "RED",
+      "pathways": ["older_child"],
+      "condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "reason_key": "triage.reason.consciousness_not_alert",
+      "explain_params": ["vitals.consciousness"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "Triage specification (T-030 decision #1)",
+      "notes": "Universal hard-RED for older_child: consciousness != Alert."
+    },
+    {
+      "id": "maternal_severe_hypertension_vital",
+      "active": true,
+      "category": "maternal_vital",
+      "level": "RED",
+      "pathways": ["maternal"],
+      "condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "gte", "field": "vitals.sbp", "value": 160 },
+          { "op": "gte", "field": "vitals.dbp", "value": 110 }
+        ]
+      },
+      "reason_key": "triage.reason.maternal_severe_hypertension_vital",
+      "explain_params": ["vitals.sbp", "vitals.dbp"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "TODO(clinical-review): Maternal hard-RED vital SBP >= 160 or DBP >= 110."
+    },
+    {
+      "id": "child_spo2_lt_90",
+      "active": true,
+      "category": "child_vital",
+      "level": "RED",
+      "pathways": ["child"],
+      "condition": { "op": "lt", "field": "vitals.spo2", "value": 90 },
+      "reason_key": "triage.reason.child_spo2_lt_90",
+      "explain_params": ["vitals.spo2"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "TODO(clinical-review): WHO ETAT child SpO2 < 90%."
+    },
+    {
+      "id": "child_consciousness_not_alert_red",
+      "active": true,
+      "category": "child_vital",
+      "level": "RED",
+      "pathways": ["child"],
+      "condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "reason_key": "triage.reason.consciousness_not_alert",
+      "explain_params": ["vitals.consciousness"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Child ETAT general danger sign: lethargic/unconscious."
+    },
+    {
+      "id": "child_fast_breathing_lt_2m",
+      "active": true,
+      "category": "child_fast_breathing",
+      "level": "YELLOW",
+      "pathways": ["child"],
+      "condition": {
+        "op": "and",
+        "conditions": [
+          { "op": "lt", "field": "age.canonical_months", "value": 2 },
+          { "op": "gte", "field": "vitals.resp_rate", "value": 60 }
+        ]
+      },
+      "reason_key": "triage.reason.child_fast_breathing",
+      "explain_params": ["vitals.resp_rate"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "TODO(clinical-review): IMNCI fast breathing < 2 months (29d to <2m): RR >= 60/min."
+    },
+    {
+      "id": "child_fast_breathing_2_11m",
+      "active": true,
+      "category": "child_fast_breathing",
+      "level": "YELLOW",
+      "pathways": ["child"],
+      "condition": {
+        "op": "and",
+        "conditions": [
+          { "op": "between", "field": "age.canonical_months", "min": 2, "max": 11 },
+          { "op": "gte", "field": "vitals.resp_rate", "value": 50 }
+        ]
+      },
+      "reason_key": "triage.reason.child_fast_breathing",
+      "explain_params": ["vitals.resp_rate"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "TODO(clinical-review): IMNCI fast breathing 2-11 months: RR >= 50/min."
+    },
+    {
+      "id": "child_fast_breathing_1_5y",
+      "active": true,
+      "category": "child_fast_breathing",
+      "level": "YELLOW",
+      "pathways": ["child"],
+      "condition": {
+        "op": "and",
+        "conditions": [
+          { "op": "between", "field": "age.canonical_months", "min": 12, "max": 59 },
+          { "op": "gte", "field": "vitals.resp_rate", "value": 40 }
+        ]
+      },
+      "reason_key": "triage.reason.child_fast_breathing",
+      "explain_params": ["vitals.resp_rate"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "TODO(clinical-review): IMNCI fast breathing 1 to <5 years (12-59m): RR >= 40/min."
+    },
+    {
+      "id": "neonate_rr_gt_70",
+      "active": true,
+      "category": "neonate_vital",
+      "level": "RED",
+      "pathways": ["neonate"],
+      "condition": { "op": "gt", "field": "vitals.resp_rate", "value": 70 },
+      "reason_key": "triage.reason.neonate_rr_gt_70",
+      "explain_params": ["vitals.resp_rate"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4 & MEMORY.md OQ-9",
+      "notes": "TODO(clinical-review): India DHR neonate RR > 70/min."
+    },
+    {
+      "id": "neonate_spo2_lt_91",
+      "active": true,
+      "category": "neonate_vital",
+      "level": "RED",
+      "pathways": ["neonate"],
+      "condition": { "op": "lt", "field": "vitals.spo2", "value": 91 },
+      "reason_key": "triage.reason.neonate_spo2_lt_91",
+      "explain_params": ["vitals.spo2"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate SpO2 < 91%."
+    },
+    {
+      "id": "neonate_temp_abnormal",
+      "active": true,
+      "category": "neonate_vital",
+      "level": "RED",
+      "pathways": ["neonate"],
+      "condition": {
+        "op": "or",
+        "conditions": [
+          { "op": "lt", "field": "vitals.temp_dc", "value": 355 },
+          { "op": "gte", "field": "vitals.temp_dc", "value": 380 }
+        ]
+      },
+      "reason_key": "triage.reason.neonate_temp_abnormal",
+      "explain_params": ["vitals.temp_dc"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "TODO(clinical-review): Neonate temperature < 35.5 C or >= 38.0 C."
+    },
+    {
+      "id": "neonate_consciousness_not_alert_red",
+      "active": true,
+      "category": "neonate_vital",
+      "level": "RED",
+      "pathways": ["neonate"],
+      "condition": {
+        "op": "in",
+        "field": "vitals.consciousness",
+        "values": ["new_confusion", "voice", "pain", "unresponsive"]
+      },
+      "reason_key": "triage.reason.consciousness_not_alert",
+      "explain_params": ["vitals.consciousness"],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Neonate hard-RED: lethargy/unresponsive."
+    },
+    {
+      "id": "diabetic_hyperglycemia_drowsy_confused_red",
+      "active": true,
+      "category": "compound_red",
+      "level": "RED",
+      "pathways": ["adult", "older_child"],
+      "condition": {
+        "op": "and",
+        "conditions": [
+          {
+            "op": "or",
+            "conditions": [
+              { "op": "in", "field": "danger_signs_yes", "values": ["diabetic_hyperglycemia_symptoms"] },
+              { "op": "in", "field": "symptoms", "values": ["diabetic_hyperglycemia_symptoms"] }
+            ]
+          },
+          {
+            "op": "or",
+            "conditions": [
+              {
+                "op": "in",
+                "field": "vitals.consciousness",
+                "values": ["new_confusion", "voice", "pain", "unresponsive"]
+              },
+              { "op": "in", "field": "symptoms", "values": ["drowsy", "confusion", "confused"] }
+            ]
+          }
+        ]
+      },
+      "reason_key": "triage.reason.diabetic_hyperglycemia_red",
+      "explain_params": [],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §4",
+      "notes": "Diabetic blood sugar symptoms treated as RED if drowsy/confused."
+    },
+    {
+      "id": "atypical_cardiac_risk_yellow",
+      "active": true,
+      "category": "atypical",
+      "level": "YELLOW",
+      "pathways": ["adult", "maternal"],
+      "condition": {
+        "op": "and",
+        "conditions": [
+          {
+            "op": "or",
+            "conditions": [
+              { "op": "gte", "field": "age.years", "value": 60 },
+              { "op": "in", "field": "known_conditions", "values": ["diabetes"] },
+              { "op": "eq", "field": "sex", "value": "F" }
+            ]
+          },
+          {
+            "op": "or",
+            "conditions": [
+              {
+                "op": "in",
+                "field": "symptoms",
+                "values": ["epigastric_pain", "nausea", "fatigue", "breathlessness"]
+              },
+              {
+                "op": "in",
+                "field": "danger_signs_yes",
+                "values": ["epigastric_pain", "nausea", "fatigue", "breathlessness"]
+              }
+            ]
+          }
+        ]
+      },
+      "reason_key": "triage.reason.atypical_yellow",
+      "explain_params": [],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §7",
+      "notes": "TODO(clinical-review): Atypical presentation for age>=60, diabetes, or sex=F with epigastric pain/nausea/fatigue/breathlessness."
+    },
+    {
+      "id": "atypical_cardiac_risk_red",
+      "active": true,
+      "category": "atypical",
+      "level": "RED",
+      "pathways": ["adult", "maternal"],
+      "condition": {
+        "op": "and",
+        "conditions": [
+          {
+            "op": "or",
+            "conditions": [
+              { "op": "gte", "field": "age.years", "value": 60 },
+              { "op": "in", "field": "known_conditions", "values": ["diabetes"] },
+              { "op": "eq", "field": "sex", "value": "F" }
+            ]
+          },
+          {
+            "op": "or",
+            "conditions": [
+              {
+                "op": "in",
+                "field": "symptoms",
+                "values": ["epigastric_pain", "nausea", "fatigue", "breathlessness"]
+              },
+              {
+                "op": "in",
+                "field": "danger_signs_yes",
+                "values": ["epigastric_pain", "nausea", "fatigue", "breathlessness"]
+              }
+            ]
+          },
+          { "op": "eq", "field": "derived.any_news2_score_3", "value": true }
+        ]
+      },
+      "reason_key": "triage.reason.atypical_red",
+      "explain_params": [],
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "docs/05_TRIAGE_ENGINE.md §7",
+      "notes": "TODO(clinical-review): Atypical presentation escalates to RED if any vital scores 3 under NEWS2 bands."
+    }
+  ],
+  "missing_data": {
+    "id": "missing_data_policy_v1",
+    "missing_required_vital_level": "YELLOW",
+    "missing_required_vital_reason_key": "triage.reason.vital_not_measured",
+    "multiple_critical_missing_min_count": 2,
+    "multiple_critical_missing_level": "YELLOW",
+    "multiple_critical_missing_flag": "multiple_critical_vitals_missing",
+    "multiple_critical_missing_reason_key": "triage.reason.multiple_critical_missing",
+    "not_sure_default_level": "YELLOW",
+    "not_sure_escalate_level": "RED",
+    "not_sure_re_ask_flag_prefix": "re_ask:",
+    "not_sure_default_reason_key": "triage.reason.danger_sign_not_sure",
+    "not_sure_escalated_reason_key": "triage.reason.danger_sign_not_sure_escalated",
+    "clinician_review": "pending",
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "source_doc": "docs/05_TRIAGE_ENGINE.md §4, §7",
+    "notes": "Unmeasured/invalid required vitals and 'not sure' danger signs never lower severity."
+  },
+  "emergency_numbers": {
+    "id": "emergency_numbers_default",
+    "ambulance": "108",
+    "unified": "112",
+    "clinician_review": "pending",
+    "reviewed_by": null,
+    "reviewed_at": null,
+    "source_doc": "docs/05_TRIAGE_ENGINE.md §9 & MEMORY.md OQ-6",
+    "notes": "District policy overrides at runtime; helpline suppressed per OQ-6."
+  },
+  "proposed_additions": [
+    {
+      "id": "proposed_maternal_foul_discharge",
+      "active": false,
+      "kind": "danger_sign",
+      "level": "RED",
+      "pathways": ["maternal"],
+      "reason_key": "triage.reason.proposed_maternal_foul_discharge",
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "Proposed addition (not in docs/05 §4)",
+      "notes": "Inactive until clinician approves: fever with foul-smelling vaginal discharge in pregnancy/postpartum."
+    },
+    {
+      "id": "proposed_neonate_early_jaundice",
+      "active": false,
+      "kind": "danger_sign",
+      "level": "RED",
+      "pathways": ["neonate"],
+      "reason_key": "triage.reason.proposed_neonate_early_jaundice",
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "Proposed addition (not in docs/05 §4)",
+      "notes": "Inactive until clinician approves: yellow eyes/skin on day 1 of life or yellow palms/soles."
+    },
+    {
+      "id": "proposed_neonate_chest_indrawing_standalone",
+      "active": false,
+      "kind": "danger_sign",
+      "level": "RED",
+      "pathways": ["neonate"],
+      "reason_key": "triage.reason.proposed_neonate_chest_indrawing",
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "Proposed addition (not in docs/05 §4)",
+      "notes": "Inactive until clinician approves: severe lower chest indrawing listed separately from general retractions."
+    }
+  ]
+}

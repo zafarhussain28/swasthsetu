@@ -92,7 +92,7 @@ Limit blind retries to 3. Then: reproduce with a failing test, read the actual e
 3. Scripts from AGENTS.md §5, plus `gen:api` and `check:i18n`.
 4. CI workflow with all required checks (some as placeholders that pass vacuously **but are wired**).
 5. `/healthz` + web page that calls it through the dev proxy.
-**Exit gate:** CI green; `pnpm dev` and `uvicorn` run; Postgres up via compose.
+**Exit gate:** CI green; `pnpm dev` and `uvicorn` (dev port `8100`, avoiding local conflicts on `8000`) run; Postgres up via compose.
 
 ### M1 — Domain, auth, policy, audit
 1. **Migrations in order:** extensions → enums → users/profiles → patients/consents → episodes/events → intake/vitals/audio → triage_results/overrides → prescriptions/referrals/tasks/recovery → messages → directory → audit/policy/exceptions. After each, run migrate up/down.

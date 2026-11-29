@@ -26,12 +26,13 @@ Rules: pick the first unchecked task whose dependencies are done. Tick only afte
 - [x] T-021 IDOR + admin-no-PHI test harness (reusable fixtures)
 
 ## M2 — Triage engines
-- [ ] T-030 🛑 `packages/shared/triage_rules.v1.json` from `docs/05` (all `clinician_review: pending`)
-- [ ] T-031 TS engine: validation, NEWS2, hard rules, pathways, fusion, missing-data handling, reasons
+- [x] T-030 🛑 `packages/shared/triage_rules.v1.json` from `docs/05` (all `clinician_review: pending`)
+- [x] T-031 TS engine: validation, NEWS2, hard rules, pathways, fusion, missing-data handling, reasons
 - [ ] T-032 Python engine with identical behaviour
 - [ ] T-033 Scenario loader + parity test runners (`pnpm test:golden`, `pytest -m golden`)
 - [ ] T-034 Draft ≥ 150 scenarios in `data/scenarios/` (all pathways, boundaries, atypical, missing data); mark `draft:true`
 - [ ] T-035 Property tests: monotonicity, stage B ≥ stage A
+- [ ] T-037a Generate `docs/results/clinician_review_pack.md` (human-readable rules, questions, TODOs, scenario table, review columns)
 - [ ] T-036 Reason strings i18n keys for every rule (en/hi/te, `_review: pending`)
 - [ ] T-037 🧑 Clinician reviews rules + scenarios → fill `reviewed_by`
 

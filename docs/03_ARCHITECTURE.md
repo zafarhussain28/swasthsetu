@@ -111,7 +111,7 @@ data/           scenarios/*.json, facilities_seed.json, mock_registry.json, rost
 
 ## 7. Configuration
 
-Env vars (`.env.example` with placeholders): `DATABASE_URL`, `JWT_SECRET`, `ASR_MODE=mock|local|remote`, `ASR_URL`, `ML_TRIAGE_ENABLED=false`, `REGISTRY_MODE=mock|hpr_sandbox`, `SMTP_*` (optional), `SIMULATED_OTP=true` (dev/demo), `STORAGE_MODE=local|supabase`, `TURNSTILE_*` (optional).
+Env vars (`.env.example` with placeholders): `API_PORT=8100`, `DATABASE_URL`, `JWT_SECRET`, `ASR_MODE=mock|local|remote`, `ASR_URL`, `ML_TRIAGE_ENABLED=false`, `REGISTRY_MODE=mock|hpr_sandbox`, `SMTP_*` (optional), `SIMULATED_OTP=true` (dev/demo), `STORAGE_MODE=local|supabase`, `TURNSTILE_*` (optional).
 
 Runtime policy values live in the `policy` DB table (`docs/08`), not env vars.
 

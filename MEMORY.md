@@ -52,6 +52,8 @@ The agent **must read this before adding anything** and **update it** when it de
 | D-36 | Data events (intake/vitals/triage) always persist even if transition returns 409 (`transition_rejected` recorded); effects write to `jobs` transactional outbox | Zero loss of severity-raising offline data |
 | D-37 | Consent withdrawal: worker, doctor, and caregiver access is denied immediately; patient keeps access to own data until deletion; break-glass `SUMMARY_MIN` for an active RED episode remains allowed | Balances patient autonomy with emergency life safety |
 | D-38 | Policy layer returns `AccessScope` (`NONE`, `FULL_CLINICAL`, `SIMPLIFIED_PATIENT`, `CAREGIVER_LIMITED`, `SUMMARY_MIN`) with allow-list DTOs; wrong-relationship IDs return identical 404 to missing IDs; role blocks return 403 | Prevents IDOR enumeration and over-exposure |
+| D-39 | Switch API dev port from `8000` to `8100` (`apps/web/vite.config.ts`, `package.json`, `.env.example`, `AGENTS.md`, Playwright config note, docs) | Host port `8000` is occupied by `supoclip-backend` |
+| D-40 | Resolve 7 of 10 moderate/low `pnpm audit` findings via non-breaking upgrades (`vite@6.4.6`, `vitest@4.1.12`, `tsx@4.23.15`, `eslint@9.39.5`, `typescript-eslint@8.74.0`, `vite-plugin-pwa@1.3.0`); document remaining 3 moderate advisories (`glob`, `minimatch` via `workbox-build`, `i18next@23.16.8`) | Eliminates dev-server/test-runner issues without risky major upgrades |
 
 ## 3. Explicitly excluded (do not add)
 
@@ -78,18 +80,33 @@ Bluetooth sensors; medicine stock/availability; IVR; real SMS gateway; ABDM/ABHA
 - OQ-8 Cloudflare Workers AI data-usage and retention terms review (`docs/13 §7`, pending before sending consented audio).
 - OQ-9 Clinician review confirmation of neonate RR rule (`> 70` in `triage_rules.v1.json`) vs pathway validation bounds (`> 100` hard-block, `> 60` confirm prompt).
 
-### Pinned tool versions (upgraded in M0 for zero high/critical audit issues)
-- Runtimes: Node `24.15.0`, `pnpm@9.15.4`, Python `3.11.9` (`.venv`), `postgres:16-alpine` (Docker Compose).
-- Web/Shared: `react@18.3.1`, `vite@6.4.4`, `typescript@5.6.3`, `tailwindcss@3.4.17`, `react-router-dom@7.18.6`, `dexie@4.0.10`, `i18next@23.16.8`, `react-i18next@15.1.3`, `vite-plugin-pwa@1.2.0`, `zod@4.6.6`, `vitest@4.1.0`, `@playwright/test@1.64.0`, `postcss@8.5.34`, `@vitejs/plugin-react@5.1.4`, `eslint@9.16.0`, `prettier@3.4.2`, `openapi-typescript@7.4.4`.
+### Pinned tool versions (upgraded in M0/M1 housekeeping for audit cleanliness)
+- Runtimes: Node `24.15.0`, `pnpm@9.15.4`, Python `3.11.9` (`.venv`), `postgres:16-alpine` (Docker Compose). API dev port: `8100`.
+- Web/Shared: `react@18.3.1`, `vite@6.4.6`, `typescript@5.6.3`, `tailwindcss@3.4.17`, `react-router-dom@7.18.6`, `dexie@4.0.10`, `i18next@23.16.8`, `react-i18next@15.1.3`, `vite-plugin-pwa@1.3.0`, `zod@4.6.6`, `vitest@4.1.12`, `@playwright/test@1.64.0`, `postcss@8.5.34`, `@vitejs/plugin-react@5.1.4`, `eslint@9.39.5`, `prettier@3.4.2`, `openapi-typescript@7.4.4`, `tsx@4.23.15`, `typescript-eslint@8.74.0`.
 - API: `fastapi==0.164.0`, `uvicorn==0.34.0`, `sqlalchemy==2.0.36`, `psycopg[binary]==3.2.3`, `alembic==1.14.0`, `pydantic==2.10.3`, `pydantic-settings==2.6.1`, `pyjwt==2.15.0`, `argon2-cffi==23.1.0`, `python-multipart==0.0.33`, `rapidfuzz==3.10.1`, `httpx==0.28.1`, `pytest==8.3.4`, `pytest-asyncio==0.24.0`, `hypothesis==6.122.1`, `ruff==0.8.3`, `mypy==1.13.0`, `pip-audit==2.7.3`.
-- Reason for upgrades from initial briefing pins: `pnpm audit --audit-level=high` and `pip-audit` flagged advisories in `vite@5.4.11`, `vitest@2.1.8`, `zod@3.23.8`, `@playwright/test@1.49.1`, `postcss@8.4.49`, `@remix-run/router` (via `react-router-dom@6.28.0`), `fastapi==0.115.6`/`starlette==0.41.3`, `pyjwt==2.10.1`, and `python-multipart==0.0.19`. Upgrading and locking resolved all high/critical/known vulnerabilities.
+- Reason for upgrades from initial briefing pins: `pnpm audit --audit-level=high` and `pip-audit` flagged advisories in `vite@5.4.11`, `vitest@2.1.8`, `zod@3.23.8`, `@playwright/test@1.49.1`, `postcss@8.4.49`, `@remix-run/router` (via `react-router-dom@6.28.0`), `fastapi==0.115.6`/`starlette==0.41.3`, `pyjwt==2.10.1`, and `python-multipart==0.0.19`. Housekeeping before T-030 also patched `vite@6.4.6`, `vitest@4.1.12`, `tsx@4.23.15`, `eslint@9.39.5`, `typescript-eslint@8.74.0`, and `vite-plugin-pwa@1.3.0`.
+
+### Frontend dependency audit log (`pnpm audit`, pre-T-030)
+Initial count: 10 findings (9 moderate, 1 low; 0 high/critical). After non-breaking upgrades: **3 moderate remaining (0 low, 0 high, 0 critical)**:
+
+| Package | Severity | Scope | Advisory | Status & Rationale |
+|---|---|---|---|---|
+| `esbuild` (`<=0.24.2`) | Moderate | Dev-only (`vite`, `tsx`, `vitest`) | `GHSA-67mh-4wv8-2f99` | **Fixed** via `vite@6.4.6` & `tsx@4.23.15` (`esbuild@0.28.2`) |
+| `vitest` (`<4.1.11`) | Moderate | Dev-only (`apps/web`, `packages/shared`) | `GHSA-82fw-gwwq-j7x9` | **Fixed** via `vitest@4.1.12` |
+| `@vitest/mocker` (`<4.1.11`, `<4.1.12`) | Moderate (2 advisories) | Dev-only (`vitest`) | `GHSA-82fw-gwwq-j7x9`, `GHSA-qxg6-89mg-rqv8` | **Fixed** via `vitest@4.1.12` |
+| `vite` (`=6.4.4`) | Moderate | Dev-only (`apps/web`) | `GHSA-8g5g-mxqh-grgj` | **Fixed** via `vite@6.4.6` |
+| `@eslint/plugin-kit` (`<0.3.4`) | Low | Dev-only (`eslint@9.16.0`) | `GHSA-xffm-g5w8-qvg7` | **Fixed** via `eslint@9.39.5` (`@eslint/plugin-kit@0.4.1`) |
+| `minimatch` (eslint path `<11.0.1`) | Moderate | Dev-only (`typescript-eslint@8.18.0`) | `GHSA-g3hv-75wg-m249` | **Fixed** via `typescript-eslint@8.74.0` (`minimatch@11.x`) |
+| `glob` (`<=14.0.1`) | Moderate | Dev/build-only (`vite-plugin-pwa@1.3.0 > workbox-build@7.4.1 > glob@11.1.0`) | `GHSA-3g3m-2fjr-6pw4` | **Deferred**: requires breaking override (`glob 11 -> 14`) inside upstream Workbox |
+| `minimatch` (workbox path `<11.0.1`) | Moderate | Dev/build-only (`vite-plugin-pwa > workbox-build > glob@11.1.0 > minimatch@10.2.6`) | `GHSA-g3hv-75wg-m249` | **Deferred**: tied to `workbox-build > glob@11.1.0`; build-only globs |
+| `i18next` (`23.16.8`, `<26.3.4`) | Moderate | **Runtime** (`apps/web`, `react-i18next@15.1.3`) | `GHSA-6jcc-5g8w-32mx` | **Deferred**: `23 -> 26` is a 3-major breaking upgrade; issue only triggers if untrusted input is passed to `addResourceBundle(..., deep=true, overwrite=true)` (we only load static bundled JSON) |
 
 ## 6. Current state (agent updates at the end of every working session)
 
-- Last completed task: T-020 (Milestone M1 Exit Gate passed: all T-010..T-021 verified)
-- In progress: M2 T-030 🛑 (`triage_rules.v1.json` plan awaiting user approval)
+- Last completed task: T-031 (TS triage engine + canonical JSON + boundary scenario generator)
+- In progress: Stopping before T-032 Python engine for user confirmation of engine design & first 20 scenarios
 - Blockers: _none_
-- Next up: Review `apps/api/tests/fixtures/policy_expected_matrix.csv` and approve T-030 🛑 plan
+- Next up: User confirms T-031 output format -> implement T-032 Python engine, T-033 parity runner, T-034 >=150 scenarios, T-035 property tests, T-037a clinician_review_pack.md, T-036 i18n reason keys
 
 ## 7. Change log (newest last)
 
@@ -99,6 +116,27 @@ Bluetooth sensors; medicine stock/availability; IVR; real SMS gateway; ABDM/ABHA
 - 2026-11-28 T-013..T-014 Implemented argon2id password hashing, 15m JWTs, refresh token rotation with family reuse detection, httpOnly/SameSite=Lax cookies + double-submit CSRF, hashed OTPs (simulated sink + SMTP hook), 5-failure/15m brute-force lockout + step-up unlock, Turnstile/dev CAPTCHA hook, and `/auth/*` + `/me` endpoints; verified 49 pytest tests + `mypy --strict`.
 - 2026-11-29 T-015, T-016, T-021 Implemented 45 relationship-based policy checks with `AccessScope` allow-list DTOs, migration `0009` security policy keys, independent 132-row expected CSV matrix, Hypothesis property tests, `@requires_policy` route-coverage guard, append-only audit writer & redacted admin summary, identical-404 masking, TOCTOU `FOR UPDATE` suspension test, and reusable IDOR/admin-no-PHI harness; updated `docs/07` and `docs/11`; verified 189 pytest tests + `mypy --strict`.
 - 2026-11-29 T-017..T-020 Completed M1 web foundation: lazy role route groups (`/worker`, `/doctor`, `/patient`, `/admin`), `AuthProvider` + `RequireRole`, CSRF/refresh API client + OpenAPI typegen (`gen:api`, `check:contract`), light/dark design tokens + bundled Noto Sans/Devanagari/Telugu font subsets, core UI components (`Header`, `StatusChip`, `Wizard`, `FormField`, `SafetyBanner`, `TranscriptBanner`, `States`, `Toast`), 8-namespace en/hi/te i18n with `review.json` sidecars + `check:i18n`; M1 exit gate passed.
+- 2026-11-29 Housekeeping & T-030: Switched API dev port `8000 -> 8100` (D-39); resolved 7/10 npm audit findings via non-breaking upgrades and logged remaining 3 in audit table (D-40); authored `packages/shared/triage_rules.schema.json` (Draft 2020-12, `additionalProperties: false`, closed 10-op AST), `packages/shared/triage_rules.v1.json` (`temp_dc` tenths integer, verbatim `docs/05` rules + `older_child` policy + `proposed_additions` `active: false`), `packages/shared/reason_keys.generated.json` (84 keys), `scripts/report_review.mjs` (`90` pending), migration `0010_triage_rules_hash`, and TS+Python schema/completeness/hash-parity loaders & tests (196 pytest passed, 8 shared Vitest passed, TS/PY `rules_hash` byte-identical).
+- 2026-11-29 T-031: Implemented pure TS triage engine (`packages/shared/src/triage/{types,ast,normalize,validate,layers,engine}.ts`), independent naive oracle (`tests/naiveOracle.ts`), mutation-checking suite (`0` surviving across `80+` single-threshold `±1` mutations), canonical JSON + integer-only output with explicit `urgency`, and generated 143 oracle-verified boundary scenarios (`data/scenarios/boundary_generated.json`) using age-plausible vitals (`why` on every row). Full `/verify` before commit: `ruff` pass, `mypy app` 36 files 0 errors, `pytest -q` 196 passed, `pytest -m golden` 1 passed, `pnpm lint` 0 errors, `pnpm typecheck` 0 errors, `pnpm test` 18 passed (13 shared + 5 web), `pnpm check:i18n` 8 namespaces verified, `pnpm check:contract` schema matched, `vite build` clean (`7.48s`), `pnpm test:e2e -- --grep "@offline"` 1 passed (`10.5s`), `pnpm audit --audit-level=high` 0 high/critical (`3` moderate), `pip-audit --local` 0 issues on `requirements.txt` runtime packages (dev `pytest 8.3.4` + venv `setuptools 65.5.0` flagged).
+
+### Sanity sample: 15 hand-verified boundary scenarios (`data/scenarios/boundary_generated.json`)
+| ID | Pathway | Level | Urgency | NEWS2 | Fired Rule IDs | Verification Note |
+|---|---|---|---|---|---|---|
+| `bnd-001-age` | `neonate` | `GREEN` | `none` | `null` | `[]` | 0d neonate, RR=40 normal newborn |
+| `bnd-003-age` | `child` | `GREEN` | `none` | `null` | `[]` | 29d neonate->child transition, RR=42 (<2m normal) |
+| `bnd-008-age` | `maternal` | `GREEN` | `none` | `0` | `[]` | `postpartum_weeks=0` triggers `["adult","maternal"]` |
+| `bnd-012-temp_f` | `adult` | `GREEN` | `none` | `0` | `[]` | `100.4 F -> 380 dc` (`38.0 C`, exact integer F->C) |
+| `bnd-014-temp_f` | `adult` | `GREEN` | `none` | `1` | `[]` | `102.2 F -> 390 dc` (`39.0 C`, NEWS2 +1) |
+| `bnd-028-news2_rr` | `adult` | `RED` | `immediate` | `3` | `adult_hard_red_rr_le_8_or_ge_25,news2_single_param_3` | Adult RR=25 hard-RED cutoff |
+| `bnd-046-news2_pulse` | `adult` | `GREEN` | `none` | `2` | `[]` | Adult pulse=130 (+2 upper edge, not RED) |
+| `bnd-058-news2_agg` | `adult` | `GREEN` | `none` | `4` | `[]` | Aggregate NEWS2=4 without single-3 stays GREEN |
+| `bnd-064-maternal` | `maternal` | `RED` | `immediate` | `0` | `maternal_severe_hypertension_vital` | Maternal SBP=160 severe hypertension hard-RED |
+| `bnd-069-child` | `child` | `GREEN` | `none` | `null` | `[]` | Child 2–11m RR=49 just below fast-breathing cutoff |
+| `bnd-073-child` | `child` | `YELLOW` | `same_day` | `null` | `child_fast_breathing_1_5y` | Child 12–59m RR=40 IMNCI fast breathing YELLOW |
+| `bnd-079-neonate` | `neonate` | `GREEN` | `none` | `null` | `[]` | Neonate RR=60 confirm upper edge, no confirm prompt |
+| `bnd-087-neonate` | `neonate` | `RED` | `immediate` | `null` | `neonate_temp_abnormal` | Neonate temp=`354 dc` (`35.4 C < 35.5 C`) hard-RED |
+| `bnd-095-missing` | `adult` | `YELLOW` | `same_day` | `0` | `missing_required_sbp,missing_required_spo2,multiple_critical_vitals_missing` | `>=2` critical vitals missing + fever adds flag |
+| `bnd-140-validation` | `neonate` | `YELLOW` | `same_day` | `null` | `invalid_vital_resp_rate` | Neonate RR=3 `<4` hard-blocked -> invalid YELLOW |
 
 ## 8. Glossary
 

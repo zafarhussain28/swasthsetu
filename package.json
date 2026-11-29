@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @swasthsetu/web dev",
+    "dev:api": "node scripts/run_py.mjs -m uvicorn app.main:app --app-dir apps/api --reload --port 8100",
     "build": "pnpm --filter @swasthsetu/shared build && pnpm --filter @swasthsetu/web build",
     "test": "pnpm --filter @swasthsetu/shared test && pnpm --filter @swasthsetu/web test",
     "lint": "pnpm --filter @swasthsetu/shared lint && pnpm --filter @swasthsetu/web lint",
@@ -19,6 +20,7 @@
     "gen:api": "node scripts/gen_api.mjs",
     "check:contract": "node scripts/check_contract_drift.mjs",
     "check:i18n": "node scripts/check_i18n.mjs",
+    "report:review": "node scripts/report_review.mjs",
     "reset-demo": "node scripts/run_py.mjs scripts/seed.py --reset-demo"
   }
 }

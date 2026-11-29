@@ -81,7 +81,7 @@ swasthsetu/
 pnpm dev            # web
 pnpm test           # web unit tests
 pnpm lint && pnpm typecheck
-cd apps/api && uvicorn app.main:app --reload
+cd apps/api && uvicorn app.main:app --reload --port 8100
 cd apps/api && pytest
 pnpm test:golden    # triage golden scenarios on the TS engine
 pytest -m golden    # same scenarios on the Python engine (results must match)
