@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web-and-shared:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:golden
+      - run: pnpm check:i18n
+      - run: pnpm check:contract
+      - run: pnpm audit --audit-level=high
+
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: swasthsetu
+          POSTGRES_PASSWORD: swasthsetu_dev
+          POSTGRES_DB: swasthsetu
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://swasthsetu:swasthsetu_dev@localhost:5432/swasthsetu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r apps/api/requirements-dev.txt
+      - working-directory: apps/api
+        run: |
+          ruff check .
+          mypy app
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          pytest -q
+          pytest -m golden -q
+          pip-audit -r requirements.txt
+
+  e2e-offline:
+    runs-on: ubuntu-latest
+    needs: [web-and-shared, api]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @swasthsetu/web exec playwright install chromium --with-deps
+      - run: pnpm test:e2e --grep @offline

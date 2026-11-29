@@ -1,0 +1,17 @@
+:root {
+  --ink: #13262b;
+  --ink-soft: #44585e;
+  --paper: #f3f7f7;
+  --surface: #ffffff;
+  --line: #d3dedf;
+  --brand: #0b5f68;
+  --brand-ink: #ffffff;
+  --accent: #e0a100;
+  --red: #b3261e;
+  --red-bg: #fdecea;
+  --yellow: #8a5a00;
+  --yellow-bg: #fff4d6;
+  --green: #1f6b3a;
+  --green-bg: #e7f4ea;
+  --info: #1b5e9b;
+}

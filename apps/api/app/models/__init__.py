@@ -1,0 +1,83 @@
+"""Aggregate export of all SQLAlchemy ORM models for Alembic discovery."""
+
+from app.models.episodes import (
+    AudioClip,
+    CareEpisode,
+    DoctorOverride,
+    EpisodeEvent,
+    Intake,
+    Transcript,
+    TriageResult,
+    Vitals,
+)
+from app.models.governance import (
+    AnalyticsDaily,
+    AsrUsageDaily,
+    AuditEvent,
+    ExceptionItem,
+    Job,
+    Policy,
+)
+from app.models.identity import (
+    DoctorProfile,
+    LoginAttempt,
+    OtpChallenge,
+    RefreshToken,
+    RosterEntry,
+    User,
+    WorkerProfile,
+)
+from app.models.patients import (
+    AccessGrant,
+    CaregiverGrant,
+    Consent,
+    Patient,
+    Village,
+)
+from app.models.treatment import (
+    Facility,
+    FacilityReport,
+    Message,
+    PrescriptionVersion,
+    RecoveryAttempt,
+    Referral,
+    SmsSimLog,
+    Task,
+)
+
+__all__ = [
+    "AccessGrant",
+    "AnalyticsDaily",
+    "AsrUsageDaily",
+    "AudioClip",
+    "AuditEvent",
+    "CareEpisode",
+    "CaregiverGrant",
+    "Consent",
+    "DoctorOverride",
+    "DoctorProfile",
+    "EpisodeEvent",
+    "ExceptionItem",
+    "Facility",
+    "FacilityReport",
+    "Intake",
+    "Job",
+    "LoginAttempt",
+    "Message",
+    "OtpChallenge",
+    "Patient",
+    "Policy",
+    "PrescriptionVersion",
+    "RecoveryAttempt",
+    "Referral",
+    "RefreshToken",
+    "RosterEntry",
+    "SmsSimLog",
+    "Task",
+    "Transcript",
+    "TriageResult",
+    "User",
+    "Village",
+    "Vitals",
+    "WorkerProfile",
+]

@@ -1,0 +1,1 @@
+"""SwasthSetu backend package."""

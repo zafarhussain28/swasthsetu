@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: swasthsetu-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-swasthsetu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-swasthsetu_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-swasthsetu}
+    ports:
+      - "5432:5432"
+    volumes:
+      - swasthsetu_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U swasthsetu -d swasthsetu"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  swasthsetu_pgdata:

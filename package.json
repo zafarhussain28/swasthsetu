@@ -1,0 +1,24 @@
+{
+  "name": "swasthsetu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SwasthSetu — offline-first, voice-first care-completion prototype (SIH26133)",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20.18.0",
+    "pnpm": ">=9.15.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @swasthsetu/web dev",
+    "build": "pnpm --filter @swasthsetu/shared build && pnpm --filter @swasthsetu/web build",
+    "test": "pnpm --filter @swasthsetu/shared test && pnpm --filter @swasthsetu/web test",
+    "lint": "pnpm --filter @swasthsetu/shared lint && pnpm --filter @swasthsetu/web lint",
+    "typecheck": "pnpm --filter @swasthsetu/shared typecheck && pnpm --filter @swasthsetu/web typecheck",
+    "test:golden": "pnpm --filter @swasthsetu/shared test:golden",
+    "test:e2e": "pnpm --filter @swasthsetu/web test:e2e",
+    "gen:api": "node scripts/gen_api.mjs",
+    "check:contract": "node scripts/check_contract_drift.mjs",
+    "check:i18n": "node scripts/check_i18n.mjs",
+    "reset-demo": "node scripts/run_py.mjs scripts/seed.py --reset-demo"
+  }
+}
