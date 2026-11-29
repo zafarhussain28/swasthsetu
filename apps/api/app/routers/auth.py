@@ -30,6 +30,7 @@ from app.errors import AppError
 from app.models.enums import AccountStatus, Role
 from app.models.governance import AuditEvent
 from app.models.identity import RefreshToken, User
+from app.policy.dependencies import requires_policy
 
 router = APIRouter(tags=["auth"])
 
@@ -305,6 +306,7 @@ def unlock_step_up(
 
 
 @router.get("/me", response_model=UserSummary)
+@requires_policy("can_view_own_status")
 def me(current_user: Annotated[User, Depends(get_current_user)]) -> UserSummary:
     """Return current authenticated user's minimal profile."""
     return _user_summary(current_user)

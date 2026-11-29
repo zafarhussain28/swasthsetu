@@ -50,6 +50,8 @@ The agent **must read this before adding anything** and **update it** when it de
 | D-34 | `recovered` is an event in `episode_events`, never a persisted `care_episodes.status`; DB CHECK matches `EpisodeStatus` enum | Multiple blocked tasks keep episode `blocked` until 0 remain |
 | D-35 | Prescriptions in `emergency_transfer`/`pending_outcome` do not exit emergency; tasks defer until `outcome_recorded`; claim lock orthogonal to status | Ensures arrival/outcome always closes emergency loop |
 | D-36 | Data events (intake/vitals/triage) always persist even if transition returns 409 (`transition_rejected` recorded); effects write to `jobs` transactional outbox | Zero loss of severity-raising offline data |
+| D-37 | Consent withdrawal: worker, doctor, and caregiver access is denied immediately; patient keeps access to own data until deletion; break-glass `SUMMARY_MIN` for an active RED episode remains allowed | Balances patient autonomy with emergency life safety |
+| D-38 | Policy layer returns `AccessScope` (`NONE`, `FULL_CLINICAL`, `SIMPLIFIED_PATIENT`, `CAREGIVER_LIMITED`, `SUMMARY_MIN`) with allow-list DTOs; wrong-relationship IDs return identical 404 to missing IDs; role blocks return 403 | Prevents IDOR enumeration and over-exposure |
 
 ## 3. Explicitly excluded (do not add)
 
@@ -70,7 +72,7 @@ Bluetooth sensors; medicine stock/availability; IVR; real SMS gateway; ABDM/ABHA
 - OQ-2 Is PhysioNet/MIMIC access granted? (ML layer on/off)
 - OQ-3 Is ABDM HPR sandbox access granted? (otherwise mock registry only)
 - OQ-4 Which free host for the API (cold-start tolerance) or local-only demo?
-- OQ-5 Retention exceptions for clinical records vs consent-withdrawal deletion in a prototype — policy wording?
+- OQ-5 *(Partially resolved by D-37)* After consent withdrawal, worker/doctor/caregiver access closes while patient retains self-access until deletion and active RED break-glass `SUMMARY_MIN` remains allowed; clinical retention exceptions vs final purge schedule remain to confirm for M8.
 - OQ-6 *(Resolved)* Show 108/112 only until a verified official mental-health helpline number is confirmed.
 - OQ-7 Post-spike ASR accuracy on rural Hindi/Telugu recordings (`docs/13 §11`, pending `T-063a` and `T-111`).
 - OQ-8 Cloudflare Workers AI data-usage and retention terms review (`docs/13 §7`, pending before sending consented audio).
@@ -84,10 +86,10 @@ Bluetooth sensors; medicine stock/availability; IVR; real SMS gateway; ABDM/ABHA
 
 ## 6. Current state (agent updates at the end of every working session)
 
-- Last completed task: T-014 (Auth, argon2id, JWT refresh rotation + family reuse detection, CSRF, hashed OTP, lockout, CAPTCHA hook verified — 49 tests passed)
-- In progress: T-015 🛑 (Policy layer & role×relationship matrix plan awaiting user approval)
+- Last completed task: T-015, T-016, T-021 (Policy scopes/DTOs, 132-case CSV matrix, audit writer, route-coverage, identical-404, TOCTOU check, IDOR/admin-no-PHI harness — 189 tests passed)
+- In progress: T-017..T-020 (Web role routes, auth guards, design tokens/fonts, core UI components, en/hi/te i18n)
 - Blockers: _none_
-- Next up: Approve T-015 🛑 → implement `app/policy/` + matrix tests, then T-016..T-021
+- Next up: Complete T-017..T-020 to pass M1 exit gate
 
 ## 7. Change log (newest last)
 
@@ -95,6 +97,7 @@ Bluetooth sensors; medicine stock/availability; IVR; real SMS gateway; ABDM/ABHA
 - 2026-11-28 T-010..T-011 Implemented ordered Alembic migrations (`0001`–`0007`), SQLAlchemy models, `updated_at` triggers, advisory-lock-serialized `episode_events.sync_seq`, `prescription_versions`/`audit_events` immutability triggers, and RLS deny-all for `anon`/`authenticated`; verified upgrade/downgrade/upgrade and 32 pytest checks.
 - 2026-11-28 T-012 Implemented table-driven `episodes/state_machine.py` + transactional `episodes/service.py` (`FOR NO KEY UPDATE`, idempotent `client_event_id`, transactional outbox `jobs`, stuck-blocked sweeper, `0008` migration removing persisted `'recovered'`), synced `docs/04 §3`, and verified 44 pytest tests + `mypy --strict`.
 - 2026-11-28 T-013..T-014 Implemented argon2id password hashing, 15m JWTs, refresh token rotation with family reuse detection, httpOnly/SameSite=Lax cookies + double-submit CSRF, hashed OTPs (simulated sink + SMTP hook), 5-failure/15m brute-force lockout + step-up unlock, Turnstile/dev CAPTCHA hook, and `/auth/*` + `/me` endpoints; verified 49 pytest tests + `mypy --strict`.
+- 2026-11-29 T-015, T-016, T-021 Implemented 45 relationship-based policy checks with `AccessScope` allow-list DTOs, migration `0009` security policy keys, independent 132-row expected CSV matrix, Hypothesis property tests, `@requires_policy` route-coverage guard, append-only audit writer & redacted admin summary, identical-404 masking, TOCTOU `FOR UPDATE` suspension test, and reusable IDOR/admin-no-PHI harness; updated `docs/07` and `docs/11`; verified 189 pytest tests + `mypy --strict`.
 
 ## 8. Glossary
 

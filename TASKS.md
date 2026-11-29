@@ -17,13 +17,13 @@ Rules: pick the first unchecked task whose dependencies are done. Tick only afte
 - [x] T-012 🛑 Episode state machine (`episodes/state_machine.py`) + exhaustive tests
 - [x] T-013 Auth: password hashing, JWT access/refresh rotation + reuse detection, logout, cookies/CSRF
 - [x] T-014 OTP service (simulated + SMTP optional), rate limits, lockout, CAPTCHA hook
-- [ ] T-015 🛑 Policy layer functions + role×relationship test matrix
-- [ ] T-016 Audit writer + decorator; audit completeness tests
+- [x] T-015 🛑 Policy layer functions + role×relationship test matrix
+- [x] T-016 Audit writer + decorator; audit completeness tests
 - [ ] T-017 Web: role-based route groups, auth guards, API client with error envelope
 - [ ] T-018 Design tokens, Tailwind theme, bundled fonts (Noto Sans/Devanagari/Telugu)
 - [ ] T-019 Core components: Header, language switcher, status chips, wizard, form fields, banners, empty/error/loading
 - [ ] T-020 i18n scaffold en/hi/te + CI key-parity + placeholder-parity check (Spec: docs/06)
-- [ ] T-021 IDOR + admin-no-PHI test harness (reusable fixtures)
+- [x] T-021 IDOR + admin-no-PHI test harness (reusable fixtures)
 
 ## M2 — Triage engines
 - [ ] T-030 🛑 `packages/shared/triage_rules.v1.json` from `docs/05` (all `clinician_review: pending`)

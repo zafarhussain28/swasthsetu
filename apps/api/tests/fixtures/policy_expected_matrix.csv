@@ -1,0 +1,133 @@
+case_id,action,role,account_status,relationship,consent_state,episode_state,on_duty,same_phc,reauth_recent,expected_allowed,expected_scope,expected_http_status,notes
+PM-001,can_view_own_status,doctor,pending,self,active,in_review,false,false,false,true,SIMPLIFIED_PATIENT,200,Pending doctor can view own verification status
+PM-002,can_view_own_status,worker,suspended,self,active,in_review,false,false,false,true,SIMPLIFIED_PATIENT,200,Suspended worker can view own account status
+PM-003,can_view_own_status,unknown,approved,self,active,in_review,false,false,false,false,NONE,403,Unknown role always denied
+PM-004,can_create_patient,worker,approved,none,active,in_review,false,true,false,true,FULL_CLINICAL,200,Active approved worker can register patients
+PM-005,can_create_patient,worker,pending,none,active,in_review,false,true,false,false,NONE,403,Pending worker cannot create patients
+PM-006,can_create_patient,doctor,approved,none,active,in_review,true,true,false,false,NONE,403,Doctor cannot register patients
+PM-007,can_create_patient,admin,approved,none,active,in_review,false,false,true,false,NONE,403,Admin cannot create patients
+PM-008,can_list_patients,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Worker lists own assigned patients
+PM-009,can_list_patients,doctor,approved,none,active,in_review,true,true,false,false,NONE,403,Doctor has queue only no patient search
+PM-010,can_list_patients,admin,approved,none,active,in_review,false,false,true,false,NONE,403,Admin denied patient list
+PM-011,can_list_patients,patient,approved,self,active,in_review,false,false,false,false,NONE,403,Patient denied patient list
+PM-012,can_view_patient,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker views patient
+PM-013,can_view_patient,worker,approved,unassigned_worker,active,in_review,false,true,false,false,NONE,404,Unassigned worker masked 404
+PM-014,can_view_patient,worker,approved,missing_id,active,in_review,false,true,false,false,NONE,404,Missing patient ID returns 404
+PM-015,can_view_patient,worker,approved,assigned_worker,withdrawn,in_review,false,true,false,false,NONE,404,Consent withdrawn denies worker
+PM-016,can_view_patient,doctor,approved,routed_doctor,active,in_review,false,true,false,true,FULL_CLINICAL,200,Off-duty routed doctor keeps access
+PM-017,can_view_patient,doctor,approved,claimed_doctor,active,in_review,false,false,false,true,FULL_CLINICAL,200,Claimant doctor views patient regardless of duty
+PM-018,can_view_patient,doctor,approved,referred_doctor,active,awaiting_review,false,false,false,true,FULL_CLINICAL,200,Referred specialist views patient
+PM-019,can_view_patient,doctor,approved,unrelated_doctor,active,in_review,true,true,false,false,NONE,404,Unrelated doctor denied with 404
+PM-020,can_view_patient,doctor,approved,routed_doctor,withdrawn,in_review,true,true,false,false,NONE,404,Consent withdrawn denies routed doctor
+PM-021,can_view_patient,doctor,approved,break_glass_red,active,emergency_transfer,true,false,false,true,SUMMARY_MIN,200,Active break-glass grants SUMMARY_MIN
+PM-022,can_view_patient,doctor,approved,break_glass_red,withdrawn,emergency_transfer,true,false,false,true,SUMMARY_MIN,200,Break-glass SUMMARY_MIN allowed for active RED even if consent withdrawn
+PM-023,can_view_patient,patient,approved,self,active,in_review,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient views own simplified record
+PM-024,can_view_patient,patient,approved,self,withdrawn,in_review,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient keeps self access after consent withdrawal until deletion
+PM-025,can_view_patient,patient,approved,other_patient,active,in_review,false,false,false,false,NONE,404,Other patient masked 404
+PM-026,can_view_patient,patient,approved,active_caregiver,active,in_review,false,false,false,true,CAREGIVER_LIMITED,200,Active caregiver gets CAREGIVER_LIMITED
+PM-027,can_view_patient,patient,approved,active_caregiver,withdrawn,in_review,false,false,false,false,NONE,404,Consent withdrawal revokes caregiver access
+PM-028,can_view_patient,patient,approved,revoked_caregiver,active,in_review,false,false,false,false,NONE,404,Revoked caregiver denied 404
+PM-029,can_view_patient,admin,approved,none,active,in_review,false,false,true,false,NONE,403,Admin never accesses patient PHI
+PM-030,can_edit_patient,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker edits patient
+PM-031,can_edit_patient,worker,approved,unassigned_worker,active,in_review,false,true,false,false,NONE,404,Unassigned worker cannot edit
+PM-032,can_edit_patient,doctor,approved,routed_doctor,active,in_review,true,true,false,false,NONE,403,Doctor cannot edit patient demographics
+PM-033,can_record_consent,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker records consent
+PM-034,can_record_consent,patient,approved,self,active,in_review,false,false,false,false,NONE,403,Patient does not submit worker-confirmed consent endpoint
+PM-035,can_request_consent_withdrawal,patient,approved,self,active,in_review,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient withdraws own consent
+PM-036,can_request_consent_withdrawal,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker submits withdrawal request
+PM-037,can_request_consent_withdrawal,worker,approved,unassigned_worker,active,in_review,false,true,false,false,NONE,404,Unassigned worker cannot withdraw
+PM-038,can_manage_caregivers,patient,approved,self,active,in_review,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient manages own caregivers
+PM-039,can_manage_caregivers,patient,approved,guardian,active,in_review,false,false,false,true,SIMPLIFIED_PATIENT,200,Guardian manages caregivers
+PM-040,can_manage_caregivers,worker,approved,assigned_worker,active,in_review,false,true,false,false,NONE,403,Worker cannot manage patient caregivers
+PM-041,can_view_access_history,patient,approved,self,active,in_review,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient views who accessed record
+PM-042,can_view_access_history,patient,approved,active_caregiver,active,in_review,false,false,false,false,NONE,404,Caregiver cannot view access history
+PM-043,can_view_access_history,admin,approved,none,active,in_review,false,false,true,false,NONE,403,Admin cannot view per-patient access history
+PM-044,can_create_episode,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker creates episode
+PM-045,can_create_episode,worker,approved,assigned_worker,withdrawn,in_review,false,true,false,false,NONE,404,Consent withdrawn blocks new episode
+PM-046,can_view_episode,worker,approved,assigned_worker,active,closed,false,true,false,true,FULL_CLINICAL,200,Assigned worker views closed episode
+PM-047,can_view_episode,doctor,approved,routed_doctor,active,closed,false,false,false,true,FULL_CLINICAL,200,Off-duty routed doctor views closed episode
+PM-048,can_view_episode,doctor,approved,break_glass_red,active,emergency_transfer,true,false,false,true,SUMMARY_MIN,200,Break-glass views SUMMARY_MIN only
+PM-049,can_view_episode,patient,approved,self,active,in_progress,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient gets simplified episode view
+PM-050,can_view_episode,patient,approved,active_caregiver,active,in_progress,false,false,false,true,CAREGIVER_LIMITED,200,Caregiver gets next-step and tasks only
+PM-051,can_view_episode,admin,approved,none,active,in_review,false,false,true,false,NONE,403,Admin gets 403 on episode
+PM-052,can_record_intake_vitals_triage,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker records intake/vitals
+PM-053,can_record_intake_vitals_triage,worker,approved,assigned_worker,active,closed,false,true,false,false,NONE,403,Closed episode is read-only
+PM-054,can_record_intake_vitals_triage,worker,approved,assigned_worker,active,cancelled,false,true,false,false,NONE,403,Cancelled episode is read-only
+PM-055,can_reassess_episode,worker,approved,assigned_worker,active,in_progress,false,true,false,true,FULL_CLINICAL,200,Assigned worker reassesses open episode
+PM-056,can_reassess_episode,worker,approved,assigned_worker,active,closed,false,true,false,false,NONE,403,Cannot reassess closed episode
+PM-057,can_confirm_arrival,worker,approved,assigned_worker,active,emergency_transfer,false,true,false,true,FULL_CLINICAL,200,Assigned worker confirms emergency arrival
+PM-058,can_confirm_arrival,doctor,approved,routed_doctor,active,emergency_transfer,false,true,false,true,FULL_CLINICAL,200,Routed doctor confirms arrival
+PM-059,can_confirm_arrival,worker,approved,assigned_worker,active,in_review,false,true,false,false,NONE,403,Arrival confirm only during emergency_transfer
+PM-060,can_cancel_episode,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker cancels open episode
+PM-061,can_cancel_episode,worker,approved,unassigned_worker,active,in_review,false,true,false,false,NONE,404,Unassigned worker cannot cancel
+PM-062,can_cancel_episode,doctor,approved,routed_doctor,active,in_review,true,true,false,false,NONE,403,Doctor cannot use worker cancel action
+PM-063,can_reopen_episode,doctor,approved,routed_doctor,active,cancelled,true,true,false,true,FULL_CLINICAL,200,Doctor can reopen cancelled episode
+PM-064,can_reopen_episode,doctor,approved,routed_doctor,active,closed,true,true,false,false,NONE,403,Doctor cannot reopen closed episode
+PM-065,can_reopen_episode,worker,approved,assigned_worker,active,cancelled,false,true,false,false,NONE,403,Worker cannot reopen cancelled episode
+PM-066,can_submit_sync_event,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker sync event allowed
+PM-067,can_submit_sync_event,worker,approved,unassigned_worker,active,in_review,false,true,false,false,NONE,404,Unassigned patient event rejected per event
+PM-068,can_submit_sync_event,doctor,approved,routed_doctor,active,in_review,true,true,false,false,NONE,403,Doctor cannot use worker sync endpoint
+PM-069,can_upload_audio,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker uploads consented audio
+PM-070,can_upload_audio,worker,approved,assigned_worker,no_audio,in_review,false,true,false,false,NONE,403,Audio upload denied without recording consent
+PM-071,can_view_audio,worker,approved,assigned_worker,active,in_review,false,true,false,true,FULL_CLINICAL,200,Assigned worker views audio
+PM-072,can_view_audio,doctor,approved,claimed_doctor,active,in_review,false,true,false,true,FULL_CLINICAL,200,Claimant doctor plays audio
+PM-073,can_view_audio,doctor,approved,break_glass_red,active,emergency_transfer,true,false,false,false,NONE,404,Break-glass SUMMARY_MIN excludes audio
+PM-074,can_view_audio,patient,approved,self,active,in_review,false,false,false,false,NONE,403,Patient page does not expose raw audio URL
+PM-075,can_view_transcripts,doctor,approved,claimed_doctor,active,in_review,false,true,false,true,FULL_CLINICAL,200,Claimant doctor sees cloud-consented transcript
+PM-076,can_view_transcripts,doctor,approved,claimed_doctor,no_cloud_tx,in_review,false,true,false,false,NONE,403,Transcript hidden when cloud transcription declined
+PM-077,can_view_transcripts,doctor,approved,break_glass_red,active,emergency_transfer,true,false,false,false,NONE,404,Break-glass SUMMARY_MIN excludes transcripts
+PM-078,can_view_queue,doctor,approved,none,active,awaiting_review,true,true,false,true,FULL_CLINICAL,200,Approved doctor views queue
+PM-079,can_view_queue,doctor,pending,none,active,awaiting_review,true,true,false,false,NONE,403,Pending doctor denied queue
+PM-080,can_view_queue,worker,approved,none,active,awaiting_review,false,true,false,false,NONE,403,Worker denied doctor queue
+PM-081,can_claim_case,doctor,approved,phc_doctor,active,awaiting_review,true,true,false,true,FULL_CLINICAL,200,On-duty PHC doctor claims case
+PM-082,can_claim_case,doctor,approved,phc_doctor,active,awaiting_review,false,true,false,false,NONE,403,Off-duty doctor cannot claim new case
+PM-083,can_claim_case,doctor,approved,unrelated_doctor,active,awaiting_review,true,false,false,false,NONE,404,Different PHC non-referred doctor cannot claim
+PM-084,can_claim_case,doctor,approved,referred_doctor,active,awaiting_review,true,false,false,true,FULL_CLINICAL,200,Referred specialist can claim across PHCs
+PM-085,can_claim_case,doctor,approved,phc_doctor,active,closed,true,true,false,false,NONE,403,Closed episode cannot be claimed
+PM-086,can_claim_case,doctor,approved,phc_doctor,active,cancelled,true,true,false,false,NONE,403,Cancelled episode cannot be claimed
+PM-087,can_release_case,doctor,approved,claimed_doctor,active,in_review,false,true,false,true,FULL_CLINICAL,200,Claimant doctor releases case
+PM-088,can_release_case,doctor,approved,routed_doctor,active,in_review,true,true,false,false,NONE,403,Non-claimant cannot release
+PM-089,can_override,doctor,approved,claimed_doctor,active,in_review,false,true,false,true,FULL_CLINICAL,200,Claimant doctor overrides severity
+PM-090,can_override,doctor,approved,routed_doctor,active,in_review,true,true,false,false,NONE,403,Non-claimant doctor cannot override non-RED
+PM-091,can_prescribe,doctor,approved,claimed_doctor,active,in_review,false,true,false,true,FULL_CLINICAL,200,Claimant doctor prescribes
+PM-092,can_prescribe,doctor,approved,claimed_doctor,active,closed,false,true,false,false,NONE,403,Closed episode cannot be prescribed
+PM-093,can_prescribe,doctor,approved,routed_doctor,active,awaiting_review,true,true,false,false,NONE,403,Unclaimed doctor cannot prescribe
+PM-094,can_amend_prescription,doctor,approved,routed_doctor,active,care_plan,false,true,false,true,FULL_CLINICAL,200,Treating doctor amends care_plan prescription
+PM-095,can_amend_prescription,doctor,approved,routed_doctor,active,closed,false,true,false,false,NONE,403,Closed episode prescription cannot be amended
+PM-096,can_view_prescription,patient,approved,self,active,care_plan,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient views own prescription
+PM-097,can_view_prescription,worker,approved,assigned_worker,active,care_plan,false,true,false,true,FULL_CLINICAL,200,Assigned worker views prescription to explain
+PM-098,can_view_prescription,patient,approved,active_caregiver,active,care_plan,false,false,false,false,NONE,404,Caregiver limited scope excludes full prescription
+PM-099,can_view_prescription,admin,approved,none,active,care_plan,false,false,true,false,NONE,403,Admin denied prescription
+PM-100,can_escalate_case,doctor,approved,claimed_doctor,active,in_review,true,true,false,true,FULL_CLINICAL,200,Claimant doctor escalates to specialist
+PM-101,can_set_duty,doctor,approved,none,active,in_review,true,true,false,true,FULL_CLINICAL,200,Approved doctor toggles duty
+PM-102,can_set_duty,worker,approved,none,active,in_review,false,true,false,false,NONE,403,Worker cannot toggle doctor duty
+PM-103,can_ack_emergency,doctor,approved,routed_doctor,active,emergency_transfer,true,true,false,true,FULL_CLINICAL,200,Routed doctor acknowledges RED
+PM-104,can_break_glass,doctor,approved,none,active,emergency_transfer,true,false,false,true,SUMMARY_MIN,200,On-duty approved doctor break-glass on unrouted RED
+PM-105,can_break_glass,doctor,approved,none,active,in_review,true,false,false,false,NONE,403,Break-glass denied on non-RED episode
+PM-106,can_break_glass,doctor,approved,none,active,emergency_transfer,false,false,false,false,NONE,403,Off-duty doctor denied break-glass
+PM-107,can_view_messages,worker,approved,assigned_worker,active,care_plan,false,true,false,true,FULL_CLINICAL,200,Assigned worker reads inbox messages
+PM-108,can_view_messages,patient,approved,self,active,care_plan,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient reads own messages
+PM-109,can_view_messages,patient,approved,active_caregiver,active,care_plan,false,false,false,true,CAREGIVER_LIMITED,200,Active caregiver gets CAREGIVER_LIMITED messages
+PM-110,can_ack_message,worker,approved,assigned_worker,active,care_plan,false,true,false,true,FULL_CLINICAL,200,Assigned worker marks told-patient
+PM-111,can_view_tasks,worker,approved,task_owner_worker,active,in_progress,false,true,false,true,FULL_CLINICAL,200,Worker views own tasks
+PM-112,can_view_tasks,patient,approved,self,active,in_progress,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient views own next-step tasks
+PM-113,can_view_tasks,patient,approved,active_caregiver,active,in_progress,false,false,false,true,CAREGIVER_LIMITED,200,Caregiver views tasks only
+PM-114,can_update_task,worker,approved,task_owner_worker,active,in_progress,false,true,false,true,FULL_CLINICAL,200,Owner worker verifies task
+PM-115,can_update_task,patient,approved,self,active,in_progress,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient updates patient_reported only
+PM-116,can_update_task,patient,approved,self,active,closed,false,false,false,false,NONE,403,Closed episode tasks are read-only
+PM-117,can_patient_update_limited,patient,approved,self,active,in_progress,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient confirms step or asks help
+PM-118,can_patient_update_limited,patient,approved,active_caregiver,active,in_progress,false,false,false,false,NONE,404,Caregiver cannot mutate patient confirmations
+PM-119,can_view_facilities,patient,approved,none,active,in_progress,false,false,false,true,SIMPLIFIED_PATIENT,200,Patient views non-PHI facility directory
+PM-120,can_report_facility,worker,approved,none,active,in_progress,false,true,false,true,FULL_CLINICAL,200,Approved active worker reports unavailable facility
+PM-121,can_report_facility,patient,approved,none,active,in_progress,false,false,false,false,NONE,403,Patient cannot auto-flag facility unavailable
+PM-122,can_manage_facilities,admin,approved,none,active,in_progress,false,false,false,true,FULL_CLINICAL,200,Admin manages facility directory
+PM-123,can_manage_facilities,worker,approved,none,active,in_progress,false,true,false,false,NONE,403,Worker cannot edit facility directory
+PM-124,can_review_exceptions,admin,approved,none,active,in_progress,false,false,false,true,FULL_CLINICAL,200,Admin resolves non-PHI exceptions queue
+PM-125,can_view_aggregates,admin,approved,none,active,in_progress,false,false,false,true,FULL_CLINICAL,200,Admin views suppressed aggregates
+PM-126,can_view_aggregates,patient,approved,self,active,in_progress,false,false,false,false,NONE,403,Patient denied population aggregates
+PM-127,can_manage_policy,admin,approved,none,active,in_progress,false,false,true,true,FULL_CLINICAL,200,Admin manages policy with recent reauth
+PM-128,can_manage_policy,admin,approved,none,active,in_progress,false,false,false,false,NONE,403,Admin denied policy edit without recent reauth
+PM-129,can_manage_roster,admin,approved,none,active,in_progress,false,false,false,true,FULL_CLINICAL,200,Admin uploads worker roster CSV
+PM-130,can_view_audit,admin,approved,none,active,in_progress,false,false,false,true,FULL_CLINICAL,200,Admin views redacted aggregated audit summary
+PM-131,can_view_audit,worker,approved,none,active,in_progress,false,true,false,false,NONE,403,Worker cannot view system audit logs
+PM-132,can_run_internal_job,admin,approved,none,active,in_progress,false,false,true,true,FULL_CLINICAL,200,Admin triggers demo internal job

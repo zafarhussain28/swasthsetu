@@ -98,6 +98,54 @@ Roles: **P** patient, **W** worker, **D** doctor, **A** admin, **S** system/job.
 
 `TriageResult`, `VitalsInput`, `OutboxEvent`, `SyncPushRequest/Response`, `PrescriptionVersion`, `MessageRendered`, `FacilitySearchResult`, `QueueItem`, `ExceptionItem`, `PolicyItem`. Generate TypeScript types from OpenAPI.
 
+## Endpoint → Policy Mapping (`apps/api/app/policy/`)
+
+| Endpoint | Policy Function | Scopes / Notes |
+|---|---|---|
+| GET `/me`, PATCH `/me`, GET `/doctors/me/verification` | `can_view_own_status` | Self only (all account statuses) |
+| POST `/patients` | `can_create_patient` | Active approved worker |
+| GET `/patients` | `can_list_patients` | Assigned worker list only; 403 for D/A/P |
+| GET `/patients/{id}` | `can_view_patient` | `FULL_CLINICAL` (W/D), `SIMPLIFIED_PATIENT` (P), `CAREGIVER_LIMITED` (caregiver), `SUMMARY_MIN` (break-glass); 404 masking on wrong relationship |
+| POST `/patients/{id}/consent` | `can_record_consent` | Assigned active worker |
+| POST `/patients/{id}/consent/withdraw` | `can_request_consent_withdrawal` | Patient self/guardian or assigned worker |
+| POST/DELETE `/patients/{id}/caregivers` | `can_manage_caregivers` | Patient self or guardian |
+| GET `/patients/{id}/access-history` | `can_view_access_history` | Patient self or guardian |
+| POST `/episodes` | `can_create_episode` | Assigned active worker |
+| GET `/episodes/{id}` | `can_view_episode` | Scope-projected allow-list DTO |
+| POST `/episodes/{id}/intake`, `/vitals`, `/triage/local` | `can_record_intake_vitals_triage` | Assigned active worker, non-terminal episode |
+| POST `/episodes/{id}/reassess` | `can_reassess_episode` | Assigned active worker, non-terminal episode |
+| POST `/episodes/{id}/cancel` | `can_cancel_episode` | Assigned active worker |
+| POST `/episodes/{id}/reopen` | `can_reopen_episode` | Approved doctor on `cancelled` episode |
+| GET `/episodes/{id}/triage` | `can_view_episode` | `FULL_CLINICAL` (W/D) |
+| POST `/episodes/{id}/emergency/arrival` | `can_confirm_arrival` | Assigned worker or routed/claimed doctor |
+| POST `/sync/push`, GET `/sync/pull` | `can_submit_sync_event` | Active worker; per-event assignment check |
+| PUT `/audio/{client_clip_id}` | `can_upload_audio` | Assigned worker, recording consent |
+| GET `/audio/{id}/url` | `can_view_audio` | `FULL_CLINICAL` (W/D only) |
+| GET `/episodes/{id}/transcripts` | `can_view_transcripts` | `FULL_CLINICAL` (W/D), respects cloud-transcription consent |
+| GET `/queue`, GET `/queue/stream` | `can_view_queue` | Approved doctor only |
+| POST `/episodes/{id}/claim` | `can_claim_case` | Approved on-duty doctor (PHC match or referral) |
+| POST `/episodes/{id}/release` | `can_release_case` | Claimant doctor |
+| POST `/episodes/{id}/override` | `can_override` | Claimant doctor (or routed RED) |
+| POST `/episodes/{id}/prescriptions` | `can_prescribe` | Claimant doctor, non-terminal |
+| POST `/episodes/{id}/prescriptions/{pid}/amend` | `can_amend_prescription` | Approved treating/PHC doctor |
+| GET `/episodes/{id}/prescriptions` | `can_view_prescription` | `FULL_CLINICAL` (W/D), `SIMPLIFIED_PATIENT` (P) |
+| POST `/episodes/{id}/escalate` | `can_escalate_case` | Claimant doctor |
+| POST `/doctors/me/duty` | `can_set_duty` | Approved doctor |
+| POST `/emergency/{episode_id}/ack` | `can_ack_emergency` | Routed/PHC approved doctor |
+| POST `/emergency/{episode_id}/break-glass` | `can_break_glass` | On-duty approved doctor on unrouted RED (`SUMMARY_MIN`) |
+| GET `/messages`, POST `/messages/{id}/read`, `/told-patient` | `can_view_messages` / `can_ack_message` | Assigned worker, patient, caregiver (`CAREGIVER_LIMITED`) |
+| GET `/tasks` | `can_view_tasks` | Assigned worker, patient (`SIMPLIFIED_PATIENT`), caregiver (`CAREGIVER_LIMITED`) |
+| PATCH `/tasks/{id}`, POST `/tasks/{id}/cannot-travel` | `can_update_task` / `can_patient_update_limited` | Worker owner or patient reported-only |
+| GET `/facilities`, GET `/facilities/export`, GET `/tasks/{id}/alternatives` | `can_view_facilities` | Approved W/D/P/A |
+| POST `/facilities/{id}/report` | `can_report_facility` | Approved active worker |
+| PATCH `/facilities/{id}` | `can_manage_facilities` | Approved admin |
+| GET `/admin/exceptions`, POST `/admin/exceptions/{id}/resolve` | `can_review_exceptions` | Approved admin (no PHI) |
+| GET `/admin/analytics/summary` | `can_view_aggregates` | Approved admin (suppressed `<5`) |
+| GET/PUT `/admin/policy*` | `can_manage_policy` | Approved admin + `reauth.window_minutes` |
+| POST `/admin/roster/upload` | `can_manage_roster` | Approved admin |
+| GET `/admin/audit/summary` | `can_view_audit` | Approved admin (aggregated/redacted, no patient IDs) |
+| POST `/internal/jobs/{name}/run` | `can_run_internal_job` | System secret or demo-mode admin |
+
 ## Notes
 
 - `GET /patients` never supports free-text search across all patients for doctors/admins.

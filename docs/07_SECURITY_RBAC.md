@@ -19,14 +19,14 @@ Principle: **access by relationship**, enforced **server-side**, audited, minima
 
 **Relationship definitions**
 - Worker ↔ patient: `patients.assigned_worker_id = worker.id` and worker active.
-- Doctor ↔ case: `care_episodes.assigned_doctor_id = doctor.id` OR `claimed_by = doctor.id` OR a `referrals.to_doctor_id` match; doctor approved, on-duty or case already theirs.
-- Patient ↔ self: `users.id` linked to `patients.id` via verified phone OTP.
-- Caregiver: only via an active `caregiver_grants` row created by the patient (or guardian for minors).
-- Break-glass: any on-duty **approved** doctor may view a **minimum emergency summary** for a RED episode not yet routed; creates an `access_grants` row, an audit event, and appears in the weekly review list.
+- Doctor ↔ case: `care_episodes.assigned_doctor_id = doctor.id` OR `claimed_by = doctor.id` OR an active `referrals` row to them or their specialty; doctor approved. On-duty status and matching facility (`doctor.facility_id == patient.phc_id`) apply to `can_claim_case`, not viewing already-held/routed cases.
+- Patient ↔ self: `users.id` linked to `patients.id` via verified phone OTP (or guardian).
+- Caregiver: only via an active `caregiver_grants` row created by the patient (or guardian for minors) — `CAREGIVER_LIMITED` scope (next step and tasks only, no clinical detail).
+- Break-glass: any on-duty **approved** doctor may view a `SUMMARY_MIN` emergency summary (no audio, transcripts, history, phone, or address) for a RED episode not yet routed, with mandatory reason, short expiry (`policy.break_glass.expiry_minutes`, default 60 min), per-doctor daily cap (`policy.break_glass.daily_cap`), one `access_grants` row, an audit event, and weekly digest inclusion.
 
 ## 2. Policy layer
 
-`apps/api/app/policy/` exposes pure functions returning allow/deny + reason; every route depends on them. Functions: `can_view_patient`, `can_edit_patient`, `can_view_episode`, `can_claim_case`, `can_prescribe`, `can_view_audio`, `can_view_audit`, `can_manage_policy`, `can_view_aggregates`. Unit-test exhaustively with a matrix of (role × relationship × object state). Denials return 404 for object-existence-sensitive routes, 403 otherwise, and write an audit row (`outcome=denied`).
+`apps/api/app/policy/` exposes pure functions returning `PolicyDecision(allowed, scope, reason, http_status, rule_id)` where `scope` is one of `NONE`, `FULL_CLINICAL`, `SIMPLIFIED_PATIENT`, `CAREGIVER_LIMITED`, or `SUMMARY_MIN`. Every non-public route declares its policy via `@requires` / dependency and loads context once per request (with `FOR UPDATE` on mutations). Unknown roles or actions deny by default. Wrong-relationship ID lookups return an identical `404` body/shape/code path to missing IDs; role-level blocks (e.g., admin on patient data) return `403`. Every denial writes an audit row (`outcome=denied`, `rule_id`) without exposing `rule_id` or internal reasons to the client.
 
 ## 3. Authentication and sessions
 
@@ -42,7 +42,7 @@ Principle: **access by relationship**, enforced **server-side**, audited, minima
 
 - Consent text shown in the patient's language, read aloud by the worker; stored with version, language, timestamp, confirming worker. No consent → no audio recording; clinical intake still possible (record `consent_declined`).
 - Patient page: "Who viewed my record" (from audit), caregiver add/remove, consent withdrawal request.
-- Withdrawal → access closes automatically; deletion request queued; retention job purges per policy (clinical retention exceptions noted in `MEMORY.md`).
+- Withdrawal → worker, doctor, and caregiver access closes immediately; the patient retains read access to their own data until deletion completes; break-glass `SUMMARY_MIN` access for an active `RED` episode remains allowed for emergency life safety. Deletion requests queue per policy retention rules (`MEMORY.md` OQ-5).
 - Minors: guardian linked and consenting.
 
 ## 5. Data protection
