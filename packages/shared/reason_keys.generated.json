@@ -74,6 +74,8 @@
     "triage.reason.pathway_maternal",
     "triage.reason.pathway_neonate",
     "triage.reason.pathway_older_child",
+    "triage.reason.proposed_heat_illness",
+    "triage.reason.proposed_hyperpyrexia_ge_40c",
     "triage.reason.proposed_maternal_foul_discharge",
     "triage.reason.proposed_neonate_chest_indrawing",
     "triage.reason.proposed_neonate_early_jaundice",

@@ -69,14 +69,14 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "child",
-    "why": "Tests neonate->child transition boundary at 29 days with normal young-infant RR=42.",
-    "notes": "Tests neonate->child transition boundary at 29 days with normal young-infant RR=42.",
+    "why": "Tests neonate->child transition boundary at 29 days with resting infant RR=38.",
+    "notes": "Tests neonate->child transition boundary at 29 days with resting infant RR=38.",
     "inputs": {
       "age_days": 29,
       "sex": "F",
       "vitals": {
         "spo2": 98,
-        "resp_rate": 42,
+        "resp_rate": 38,
         "temp_dc": 370,
         "consciousness": "alert"
       }
@@ -90,13 +90,9 @@
       ],
       "news2_score": null,
       "fired_rule_ids": [],
-      "flags": [
-        "confirm:resp_rate"
-      ],
+      "flags": [],
       "hard_block_fields": [],
-      "confirm_prompt_fields": [
-        "resp_rate"
-      ]
+      "confirm_prompt_fields": []
     }
   },
   {
@@ -2409,16 +2405,19 @@
       }
     },
     "expected": {
-      "level": "GREEN",
-      "urgency": "none",
+      "level": "YELLOW",
+      "urgency": "same_day",
       "primary_pathway": "child",
       "active_pathways": [
         "child"
       ],
       "news2_score": null,
-      "fired_rule_ids": [],
+      "fired_rule_ids": [
+        "confirm_verify_resp_rate"
+      ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -2453,10 +2452,12 @@
       ],
       "news2_score": null,
       "fired_rule_ids": [
-        "child_fast_breathing_lt_2m"
+        "child_fast_breathing_lt_2m",
+        "confirm_verify_resp_rate"
       ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -2491,10 +2492,12 @@
       ],
       "news2_score": null,
       "fired_rule_ids": [
-        "child_fast_breathing_2_11m"
+        "child_fast_breathing_2_11m",
+        "confirm_verify_resp_rate"
       ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -2521,16 +2524,19 @@
       }
     },
     "expected": {
-      "level": "GREEN",
-      "urgency": "none",
+      "level": "YELLOW",
+      "urgency": "same_day",
       "primary_pathway": "child",
       "active_pathways": [
         "child"
       ],
       "news2_score": null,
-      "fired_rule_ids": [],
+      "fired_rule_ids": [
+        "confirm_verify_resp_rate"
+      ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -2565,10 +2571,12 @@
       ],
       "news2_score": null,
       "fired_rule_ids": [
-        "child_fast_breathing_2_11m"
+        "child_fast_breathing_2_11m",
+        "confirm_verify_resp_rate"
       ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -2850,8 +2858,8 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "neonate",
-    "why": "Tests neonate RR=60 confirm upper edge -> GREEN without confirm prompt.",
-    "notes": "Tests neonate RR=60 confirm upper edge -> GREEN without confirm prompt.",
+    "why": "Tests neonate RR=60 confirm upper edge -> GREEN without confirm/verify_reading.",
+    "notes": "Tests neonate RR=60 confirm upper edge -> GREEN without confirm/verify_reading.",
     "inputs": {
       "age_days": 7,
       "sex": "M",
@@ -2882,8 +2890,8 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "neonate",
-    "why": "Tests neonate RR=61 confirm prompt (>60) while not yet RED (>70).",
-    "notes": "Tests neonate RR=61 confirm prompt (>60) while not yet RED (>70).",
+    "why": "Tests neonate RR=61 confirm prompt (>60) -> doubtful reading forces YELLOW + verify_reading.",
+    "notes": "Tests neonate RR=61 confirm prompt (>60) -> doubtful reading forces YELLOW + verify_reading.",
     "inputs": {
       "age_days": 7,
       "sex": "M",
@@ -2895,16 +2903,19 @@
       }
     },
     "expected": {
-      "level": "GREEN",
-      "urgency": "none",
+      "level": "YELLOW",
+      "urgency": "same_day",
       "primary_pathway": "neonate",
       "active_pathways": [
         "neonate"
       ],
       "news2_score": null,
-      "fired_rule_ids": [],
+      "fired_rule_ids": [
+        "confirm_verify_resp_rate"
+      ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -2918,8 +2929,8 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "neonate",
-    "why": "Tests neonate RR=70 just below hard-RED (>70) with confirm prompt.",
-    "notes": "Tests neonate RR=70 just below hard-RED (>70) with confirm prompt.",
+    "why": "Tests neonate RR=70 just below hard-RED (>70) -> YELLOW + confirm/verify_reading.",
+    "notes": "Tests neonate RR=70 just below hard-RED (>70) -> YELLOW + confirm/verify_reading.",
     "inputs": {
       "age_days": 7,
       "sex": "M",
@@ -2931,16 +2942,19 @@
       }
     },
     "expected": {
-      "level": "GREEN",
-      "urgency": "none",
+      "level": "YELLOW",
+      "urgency": "same_day",
       "primary_pathway": "neonate",
       "active_pathways": [
         "neonate"
       ],
       "news2_score": null,
-      "fired_rule_ids": [],
+      "fired_rule_ids": [
+        "confirm_verify_resp_rate"
+      ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -2954,8 +2968,8 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "neonate",
-    "why": "Tests neonate RR=71 triggering hard-RED (>70) with confirm prompt.",
-    "notes": "Tests neonate RR=71 triggering hard-RED (>70) with confirm prompt.",
+    "why": "Tests neonate RR=71 triggering hard-RED (>70) with confirm/verify_reading.",
+    "notes": "Tests neonate RR=71 triggering hard-RED (>70) with confirm/verify_reading.",
     "inputs": {
       "age_days": 7,
       "sex": "M",
@@ -2975,10 +2989,12 @@
       ],
       "news2_score": null,
       "fired_rule_ids": [
+        "confirm_verify_resp_rate",
         "neonate_rr_gt_70"
       ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -2992,8 +3008,8 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "neonate",
-    "why": "Tests neonate RR=100 max valid override (hard_max=100) + RED.",
-    "notes": "Tests neonate RR=100 max valid override (hard_max=100) + RED.",
+    "why": "Tests neonate RR=100 max valid override (hard_max=100) + RED + verify_reading.",
+    "notes": "Tests neonate RR=100 max valid override (hard_max=100) + RED + verify_reading.",
     "inputs": {
       "age_days": 7,
       "sex": "M",
@@ -3013,10 +3029,12 @@
       ],
       "news2_score": null,
       "fired_rule_ids": [
+        "confirm_verify_resp_rate",
         "neonate_rr_gt_70"
       ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -3632,10 +3650,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_pulse_le_40_or_ge_131",
+        "confirm_verify_pulse",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:pulse"
+        "confirm:pulse",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -3675,10 +3695,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_pulse_le_40_or_ge_131",
+        "confirm_verify_pulse",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:pulse"
+        "confirm:pulse",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -3796,10 +3818,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_pulse_le_40_or_ge_131",
+        "confirm_verify_pulse",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:pulse"
+        "confirm:pulse",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -3839,10 +3863,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_pulse_le_40_or_ge_131",
+        "confirm_verify_pulse",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:pulse"
+        "confirm:pulse",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -3962,10 +3988,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_sbp_le_90",
+        "confirm_verify_sbp",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:sbp"
+        "confirm:sbp",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -4005,10 +4033,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_sbp_le_90",
+        "confirm_verify_sbp",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:sbp"
+        "confirm:sbp",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -4124,10 +4154,12 @@
       ],
       "news2_score": 3,
       "fired_rule_ids": [
+        "confirm_verify_sbp",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:sbp"
+        "confirm:sbp",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -4166,10 +4198,12 @@
       ],
       "news2_score": 3,
       "fired_rule_ids": [
+        "confirm_verify_sbp",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:sbp"
+        "confirm:sbp",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -4481,10 +4515,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_spo2_le_91",
+        "confirm_verify_spo2",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:spo2"
+        "confirm:spo2",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -4524,10 +4560,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_spo2_le_91",
+        "confirm_verify_spo2",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:spo2"
+        "confirm:spo2",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -4721,10 +4759,12 @@
       ],
       "news2_score": 3,
       "fired_rule_ids": [
+        "confirm_verify_temp_dc",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:temp_dc"
+        "confirm:temp_dc",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -4763,10 +4803,12 @@
       ],
       "news2_score": 3,
       "fired_rule_ids": [
+        "confirm_verify_temp_dc",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:temp_dc"
+        "confirm:temp_dc",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -4854,8 +4896,8 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "adult",
-    "why": "Tests temp_dc=411 confirm_max+1 -> GREEN + confirm.",
-    "notes": "Tests temp_dc=411 confirm_max+1 -> GREEN + confirm.",
+    "why": "Tests temp_dc=411 confirm_max+1 (>41.0 C) -> doubtful reading forces YELLOW + verify_reading.",
+    "notes": "Tests temp_dc=411 confirm_max+1 (>41.0 C) -> doubtful reading forces YELLOW + verify_reading.",
     "inputs": {
       "age_years": 35,
       "sex": "M",
@@ -4871,16 +4913,19 @@
       }
     },
     "expected": {
-      "level": "GREEN",
-      "urgency": "none",
+      "level": "YELLOW",
+      "urgency": "same_day",
       "primary_pathway": "adult",
       "active_pathways": [
         "adult"
       ],
       "news2_score": 2,
-      "fired_rule_ids": [],
+      "fired_rule_ids": [
+        "confirm_verify_temp_dc"
+      ],
       "flags": [
-        "confirm:temp_dc"
+        "confirm:temp_dc",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -4894,8 +4939,8 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "adult",
-    "why": "Tests temp_dc=450 hard_max accepted + confirm -> GREEN.",
-    "notes": "Tests temp_dc=450 hard_max accepted + confirm -> GREEN.",
+    "why": "Tests temp_dc=450 hard_max accepted + confirm -> doubtful reading forces YELLOW + verify_reading.",
+    "notes": "Tests temp_dc=450 hard_max accepted + confirm -> doubtful reading forces YELLOW + verify_reading.",
     "inputs": {
       "age_years": 35,
       "sex": "M",
@@ -4911,16 +4956,19 @@
       }
     },
     "expected": {
-      "level": "GREEN",
-      "urgency": "none",
+      "level": "YELLOW",
+      "urgency": "same_day",
       "primary_pathway": "adult",
       "active_pathways": [
         "adult"
       ],
       "news2_score": 2,
-      "fired_rule_ids": [],
+      "fired_rule_ids": [
+        "confirm_verify_temp_dc"
+      ],
       "flags": [
-        "confirm:temp_dc"
+        "confirm:temp_dc",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -5040,10 +5088,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_rr_le_8_or_ge_25",
+        "confirm_verify_resp_rate",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -5083,10 +5133,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_rr_le_8_or_ge_25",
+        "confirm_verify_resp_rate",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -5165,10 +5217,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_rr_le_8_or_ge_25",
+        "confirm_verify_resp_rate",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -5208,10 +5262,12 @@
       "news2_score": 3,
       "fired_rule_ids": [
         "adult_hard_red_rr_le_8_or_ge_25",
+        "confirm_verify_resp_rate",
         "news2_single_param_3"
       ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -5301,8 +5357,8 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "neonate",
-    "why": "Tests neonate RR=4 hard_min accepted + confirm -> GREEN.",
-    "notes": "Tests neonate RR=4 hard_min accepted + confirm -> GREEN.",
+    "why": "Tests neonate RR=4 hard_min accepted + confirm -> doubtful reading forces YELLOW + verify_reading.",
+    "notes": "Tests neonate RR=4 hard_min accepted + confirm -> doubtful reading forces YELLOW + verify_reading.",
     "inputs": {
       "age_days": 7,
       "sex": "M",
@@ -5314,16 +5370,19 @@
       }
     },
     "expected": {
-      "level": "GREEN",
-      "urgency": "none",
+      "level": "YELLOW",
+      "urgency": "same_day",
       "primary_pathway": "neonate",
       "active_pathways": [
         "neonate"
       ],
       "news2_score": null,
-      "fired_rule_ids": [],
+      "fired_rule_ids": [
+        "confirm_verify_resp_rate"
+      ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [
@@ -5337,8 +5396,8 @@
     "draft": true,
     "reviewed_by": null,
     "pathway": "neonate",
-    "why": "Tests neonate RR=7 confirm_min-1 -> GREEN + confirm.",
-    "notes": "Tests neonate RR=7 confirm_min-1 -> GREEN + confirm.",
+    "why": "Tests neonate RR=7 confirm_min-1 -> doubtful reading forces YELLOW + verify_reading.",
+    "notes": "Tests neonate RR=7 confirm_min-1 -> doubtful reading forces YELLOW + verify_reading.",
     "inputs": {
       "age_days": 7,
       "sex": "M",
@@ -5350,16 +5409,19 @@
       }
     },
     "expected": {
-      "level": "GREEN",
-      "urgency": "none",
+      "level": "YELLOW",
+      "urgency": "same_day",
       "primary_pathway": "neonate",
       "active_pathways": [
         "neonate"
       ],
       "news2_score": null,
-      "fired_rule_ids": [],
+      "fired_rule_ids": [
+        "confirm_verify_resp_rate"
+      ],
       "flags": [
-        "confirm:resp_rate"
+        "confirm:resp_rate",
+        "verify_reading"
       ],
       "hard_block_fields": [],
       "confirm_prompt_fields": [

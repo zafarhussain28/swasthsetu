@@ -87,6 +87,7 @@
         "default_bounds",
         "cross_field_blocks",
         "pathway_overrides",
+        "confirm_prompt_rule",
         "clinician_review",
         "reviewed_by",
         "reviewed_at",
@@ -153,6 +154,32 @@
                 "resp_rate": { "$ref": "#/$defs/VitalBoundsWithReview" }
               }
             }
+          }
+        },
+        "confirm_prompt_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "min_level",
+            "flag",
+            "reason_key",
+            "clinician_review",
+            "reviewed_by",
+            "reviewed_at",
+            "source_doc",
+            "notes"
+          ],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "min_level": { "$ref": "#/$defs/TriageLevel" },
+            "flag": { "const": "verify_reading" },
+            "reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
+            "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
+            "reviewed_by": { "type": ["string", "null"] },
+            "reviewed_at": { "type": ["string", "null"] },
+            "source_doc": { "type": "string", "minLength": 1 },
+            "notes": { "type": "string" }
           }
         },
         "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },
@@ -725,7 +752,7 @@
         "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
         "active": { "const": false },
         "kind": { "enum": ["danger_sign", "rule"] },
-        "level": { "$ref": "#/$defs/TriageLevel" },
+        "level": { "enum": ["RED", "YELLOW", "GREEN", "TBD"] },
         "pathways": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/Pathway" } },
         "reason_key": { "type": "string", "pattern": "^triage\\.reason\\.[a-z0-9_]+$" },
         "clinician_review": { "$ref": "#/$defs/ClinicianReviewStatus" },

@@ -88,7 +88,7 @@ export interface ProposedAdditionItem extends ReviewMeta {
   id: string;
   active: false;
   kind: 'danger_sign' | 'rule';
-  level: TriageLevel;
+  level: TriageLevel | 'TBD';
   pathways: readonly Pathway[];
   reason_key: string;
 }
@@ -147,6 +147,12 @@ export interface TriageRulesConfig {
       neonate: {
         resp_rate: VitalBoundsWithReview;
       };
+    };
+    confirm_prompt_rule: ReviewMeta & {
+      id: string;
+      min_level: TriageLevel;
+      flag: 'verify_reading';
+      reason_key: string;
     };
   };
   age_pathways: {

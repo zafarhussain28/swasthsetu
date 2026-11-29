@@ -263,7 +263,14 @@ export function naiveEvaluateTriage(inputs: RawTriageInputs): NaiveOracleResult 
       confirms.push('resp_rate');
     }
   }
-  for (const cf of confirms) flags.push(`confirm:${cf}`);
+  if (confirms.length > 0) {
+    flags.push('verify_reading');
+    level = up(level, 'YELLOW');
+    for (const cf of confirms) {
+      flags.push(`confirm:${cf}`);
+      fired.push(`confirm_verify_${cf}`);
+    }
+  }
 
   // Adult NEWS2 breakdown lookup (for adult, maternal, older_child single3)
   const pRr = rr !== null ? naiveNews2RespRate(rr) : 0;

@@ -2,8 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/App';
-import '../src/core/i18n';
-import { formatClinicalDate, switchLanguage } from '../src/core/i18n';
+import i18n, { formatClinicalDate, switchLanguage } from '../src/core/i18n';
 import { Header, SafetyBanner, TranscriptBanner, Wizard, FormField } from '../src/core/ui';
 
 describe('M1 Core Web Foundation', () => {
@@ -91,5 +90,20 @@ describe('M1 Core Web Foundation', () => {
 
     const formatted = formatClinicalDate('2026-11-28T10:00:00Z', 'hi');
     expect(formatted).toMatch(/[0-9]/);
+  });
+
+  it('renders triage reason strings with Latin variables across en, hi, and te (T-036)', async () => {
+    const enMsg = i18n.t('reason.spo2_low_le_91', { ns: 'triage', spo2: 89 });
+    expect(enMsg).toContain('89%');
+
+    await switchLanguage('hi');
+    const hiMsg = i18n.t('reason.spo2_low_le_91', { ns: 'triage', spo2: 89 });
+    expect(hiMsg).toContain('89%');
+    expect(hiMsg).toMatch(/[\u0900-\u097F]/);
+
+    await switchLanguage('te');
+    const teMsg = i18n.t('reason.spo2_low_le_91', { ns: 'triage', spo2: 89 });
+    expect(teMsg).toContain('89%');
+    expect(teMsg).toMatch(/[\u0C00-\u0C7F]/);
   });
 });

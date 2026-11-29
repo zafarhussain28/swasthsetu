@@ -315,11 +315,17 @@ describe('TS Triage Engine, Oracle Parity & Mutation Tests (T-031)', () => {
       },
     );
 
-    // 5. Missing data multiple critical min count
+    // 5. Missing data & confirm prompt rule
     mutations.push({
       name: 'missing_data.multiple_critical_missing_min_count (2 -> 3)',
       mutate: (r) => {
         r.missing_data.multiple_critical_missing_min_count = 3;
+      },
+    });
+    mutations.push({
+      name: 'vital_validation.confirm_prompt_rule.min_level (YELLOW -> GREEN)',
+      mutate: (r) => {
+        r.vital_validation.confirm_prompt_rule.min_level = 'GREEN';
       },
     });
 

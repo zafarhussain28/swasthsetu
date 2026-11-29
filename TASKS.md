@@ -33,7 +33,8 @@ Rules: pick the first unchecked task whose dependencies are done. Tick only afte
 - [x] T-034 Draft ≥ 150 scenarios in `data/scenarios/` (all pathways, boundaries, atypical, missing data); mark `draft:true`
 - [x] T-035 Property tests: monotonicity, stage B ≥ stage A
 - [x] T-037a Generate `docs/results/clinician_review_pack.md` (human-readable rules, questions, TODOs, scenario table, review columns)
-- [ ] T-036 Reason strings i18n keys for every rule (en/hi/te, `_review: pending`)
+- [x] T-037b Script (`scripts/apply_clinician_decisions.mjs`) to ingest filled CSV, preview diff, update rules JSON & regenerate pack (do not run until CSV provided)
+- [x] T-036 Reason strings i18n keys for every rule (en/hi/te, `_review: pending`)
 - [ ] T-037 🧑 Clinician reviews rules + scenarios → fill `reviewed_by`
 
 ## M3 — Worker PWA core (offline)

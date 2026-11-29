@@ -44,7 +44,7 @@ const NORMAL_NEONATE = {
 
 const NORMAL_INFANT_LT2M = {
   spo2: 98,
-  resp_rate: 42,
+  resp_rate: 38,
   temp_dc: 370,
   consciousness: 'alert' as const,
 };
@@ -117,7 +117,7 @@ export function generateBoundaryScenarios(): GeneratedScenario[] {
     {
       category: 'age',
       pathway: 'child',
-      why: 'Tests neonate->child transition boundary at 29 days with normal young-infant RR=42.',
+      why: 'Tests neonate->child transition boundary at 29 days with resting infant RR=38.',
       inputs: { age_days: 29, sex: 'F', vitals: NORMAL_INFANT_LT2M },
     },
     {
@@ -270,11 +270,11 @@ export function generateBoundaryScenarios(): GeneratedScenario[] {
     { category: 'older_child', pathway: 'older_child', why: 'Tests older_child SpO2=92 just above universal RED cutoff (<=91).', inputs: { age_years: 10, sex: 'M', vitals: { ...NORMAL_OLDER_CHILD, spo2: 92 } } },
     { category: 'older_child', pathway: 'older_child', why: 'Tests older_child SpO2=91 universal hard-RED cutoff.', inputs: { age_years: 10, sex: 'M', vitals: { ...NORMAL_OLDER_CHILD, spo2: 91 } } },
     { category: 'older_child', pathway: 'older_child', why: 'Tests older_child adult single-3 vital (pulse=131) -> interim YELLOW only.', inputs: { age_years: 10, sex: 'M', vitals: { ...NORMAL_OLDER_CHILD, pulse: 131 } } },
-    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=60 confirm upper edge -> GREEN without confirm prompt.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 60 } } },
-    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=61 confirm prompt (>60) while not yet RED (>70).', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 61 } } },
-    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=70 just below hard-RED (>70) with confirm prompt.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 70 } } },
-    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=71 triggering hard-RED (>70) with confirm prompt.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 71 } } },
-    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=100 max valid override (hard_max=100) + RED.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 100 } } },
+    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=60 confirm upper edge -> GREEN without confirm/verify_reading.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 60 } } },
+    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=61 confirm prompt (>60) -> doubtful reading forces YELLOW + verify_reading.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 61 } } },
+    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=70 just below hard-RED (>70) -> YELLOW + confirm/verify_reading.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 70 } } },
+    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=71 triggering hard-RED (>70) with confirm/verify_reading.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 71 } } },
+    { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=100 max valid override (hard_max=100) + RED + verify_reading.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 100 } } },
     { category: 'neonate', pathway: 'neonate', why: 'Tests neonate RR=101 hard-blocked by neonate override (>100) -> missing/invalid.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 101 } } },
     { category: 'neonate', pathway: 'neonate', why: 'Tests neonate SpO2=90 triggering RED (<91).', inputs: { age_days: 7, sex: 'F', vitals: { ...NORMAL_NEONATE, spo2: 90 } } },
     { category: 'neonate', pathway: 'neonate', why: 'Tests neonate SpO2=91 just above RED cutoff (<91).', inputs: { age_days: 7, sex: 'F', vitals: { ...NORMAL_NEONATE, spo2: 91 } } },
@@ -329,8 +329,8 @@ export function generateBoundaryScenarios(): GeneratedScenario[] {
     { category: 'validation', pathway: 'adult', why: 'Tests temp_dc=339 confirm_min-1 -> single-3 YELLOW + confirm.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, temp_dc: 339 } } },
     { category: 'validation', pathway: 'adult', why: 'Tests temp_dc=340 confirm_min edge -> single-3 YELLOW without confirm.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, temp_dc: 340 } } },
     { category: 'validation', pathway: 'adult', why: 'Tests temp_dc=410 confirm_max edge -> NEWS2 +2 GREEN without confirm.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, temp_dc: 410 } } },
-    { category: 'validation', pathway: 'adult', why: 'Tests temp_dc=411 confirm_max+1 -> GREEN + confirm.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, temp_dc: 411 } } },
-    { category: 'validation', pathway: 'adult', why: 'Tests temp_dc=450 hard_max accepted + confirm -> GREEN.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, temp_dc: 450 } } },
+    { category: 'validation', pathway: 'adult', why: 'Tests temp_dc=411 confirm_max+1 (>41.0 C) -> doubtful reading forces YELLOW + verify_reading.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, temp_dc: 411 } } },
+    { category: 'validation', pathway: 'adult', why: 'Tests temp_dc=450 hard_max accepted + confirm -> doubtful reading forces YELLOW + verify_reading.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, temp_dc: 450 } } },
     { category: 'validation', pathway: 'adult', why: 'Tests temp_dc=451 hard_max+1 blocked -> invalid YELLOW.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, temp_dc: 451 } } },
 
     { category: 'validation', pathway: 'adult', why: 'Tests adult RR=3 hard_min-1 blocked -> invalid YELLOW.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, resp_rate: 3 } } },
@@ -341,8 +341,8 @@ export function generateBoundaryScenarios(): GeneratedScenario[] {
     { category: 'validation', pathway: 'adult', why: 'Tests adult RR=70 hard_max accepted + confirm -> RED.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, resp_rate: 70 } } },
     { category: 'validation', pathway: 'adult', why: 'Tests adult RR=71 hard_max+1 blocked -> invalid YELLOW.', inputs: { age_years: 35, sex: 'M', vitals: { ...NORMAL_ADULT, resp_rate: 71 } } },
     { category: 'validation', pathway: 'neonate', why: 'Tests neonate RR=3 hard_min-1 blocked -> invalid YELLOW.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 3 } } },
-    { category: 'validation', pathway: 'neonate', why: 'Tests neonate RR=4 hard_min accepted + confirm -> GREEN.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 4 } } },
-    { category: 'validation', pathway: 'neonate', why: 'Tests neonate RR=7 confirm_min-1 -> GREEN + confirm.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 7 } } },
+    { category: 'validation', pathway: 'neonate', why: 'Tests neonate RR=4 hard_min accepted + confirm -> doubtful reading forces YELLOW + verify_reading.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 4 } } },
+    { category: 'validation', pathway: 'neonate', why: 'Tests neonate RR=7 confirm_min-1 -> doubtful reading forces YELLOW + verify_reading.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 7 } } },
     { category: 'validation', pathway: 'neonate', why: 'Tests neonate RR=8 confirm_min edge -> GREEN without confirm.', inputs: { age_days: 7, sex: 'M', vitals: { ...NORMAL_NEONATE, resp_rate: 8 } } },
   ];
 

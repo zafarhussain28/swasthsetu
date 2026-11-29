@@ -74,6 +74,17 @@
         }
       }
     },
+    "confirm_prompt_rule": {
+      "id": "confirm_prompt_verify_reading",
+      "min_level": "YELLOW",
+      "flag": "verify_reading",
+      "reason_key": "triage.reason.confirm_vital_implausible",
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": ".agents/rules/00-clinical-safety.md #3 & docs/05_TRIAGE_ENGINE.md §2",
+      "notes": "Doubtful reading outside confirm-prompt range (inside hard block) forces at least YELLOW with flag verify_reading unless higher level applies."
+    },
     "clinician_review": "pending",
     "reviewed_by": null,
     "reviewed_at": null,
@@ -1827,6 +1838,32 @@
       "reviewed_at": null,
       "source_doc": "Proposed addition (not in docs/05 §4)",
       "notes": "Inactive until clinician approves: severe lower chest indrawing listed separately from general retractions."
+    },
+    {
+      "id": "proposed_heat_illness_danger_sign",
+      "active": false,
+      "kind": "danger_sign",
+      "level": "RED",
+      "pathways": ["adult", "older_child"],
+      "reason_key": "triage.reason.proposed_heat_illness",
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "Proposed addition (Heatstroke / extreme heat exposure)",
+      "notes": "Inactive until clinician approves: heatstroke / heat illness (very hot, confused, no sweating, collapse after heat exposure)."
+    },
+    {
+      "id": "proposed_hyperpyrexia_ge_40c",
+      "active": false,
+      "kind": "rule",
+      "level": "TBD",
+      "pathways": ["adult", "maternal", "older_child", "child", "neonate"],
+      "reason_key": "triage.reason.proposed_hyperpyrexia_ge_40c",
+      "clinician_review": "pending",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "source_doc": "Proposed addition (Clinician question Q-09)",
+      "notes": "Inactive until clinician approves and chooses minimum level: temperature >= 40.0 C (400 dc) hyperpyrexia threshold."
     }
   ]
 }

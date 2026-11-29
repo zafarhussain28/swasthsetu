@@ -333,8 +333,22 @@ export function evaluateMissingData(
     }
   }
 
-  for (const prompt of validated.confirmPrompts) {
-    flags.push(`confirm:${prompt.field}`);
+  if (validated.confirmPrompts.length > 0) {
+    const confirmRule = rules.vital_validation.confirm_prompt_rule;
+    flags.push(confirmRule.flag);
+    level = maxLevel(level, confirmRule.min_level);
+    for (const prompt of validated.confirmPrompts) {
+      flags.push(`confirm:${prompt.field}`);
+      const ruleId = `confirm_verify_${prompt.field}`;
+      firedRuleIds.push(ruleId);
+      reasons.push({
+        rule_id: ruleId,
+        reason_key: confirmRule.reason_key,
+        level: confirmRule.min_level,
+        layer: 'validation',
+        params: { field: prompt.field },
+      });
+    }
   }
 
   return { level, reasons, flags, firedRuleIds };

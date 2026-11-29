@@ -4,7 +4,11 @@
   "doctor": { "_review": "pending" },
   "patient": { "_review": "pending" },
   "admin": { "_review": "pending" },
-  "triage": { "_review": "pending" },
+  "triage": {
+    "_review": "pending",
+    "_reason_keys_review": "pending",
+    "_danger_signs_review": "pending"
+  },
   "errors": { "_review": "pending" },
   "messages": { "_review": "pending" }
 }

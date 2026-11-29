@@ -1,10 +1,13 @@
 /**
- * i18n key, placeholder, and review-sidecar parity check (en / hi / te).
+ * i18n key, placeholder, review-sidecar, and clinical reason-key parity check (en / hi / te).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const i18nRoot = resolve(import.meta.dirname, '../apps/web/src/core/i18n/resources');
+const root = resolve(import.meta.dirname, '..');
+const i18nRoot = resolve(root, 'apps/web/src/core/i18n/resources');
+const reasonKeysPath = resolve(root, 'packages/shared/reason_keys.generated.json');
+const rulesPath = resolve(root, 'packages/shared/triage_rules.v1.json');
 
 if (!existsSync(i18nRoot)) {
   console.error('[check:i18n] Missing i18n resources directory');
@@ -36,6 +39,7 @@ if (!existsSync(reviewPath)) {
   failed = true;
 }
 const reviewData = existsSync(reviewPath) ? JSON.parse(readFileSync(reviewPath, 'utf8')) : {};
+const loadedLangMapsByNs = {};
 
 for (const ns of namespaces) {
   const nsName = ns.replace(/\.json$/, '');
@@ -54,6 +58,8 @@ for (const ns of namespaces) {
     }
     maps[lang] = new Map(extractKeys(JSON.parse(readFileSync(filePath, 'utf8'))));
   }
+  loadedLangMapsByNs[nsName] = maps;
+
   if (!maps.en) continue;
   for (const [key, enVal] of maps.en.entries()) {
     const enPh = extractPlaceholders(enVal).join(',');
@@ -81,5 +87,32 @@ for (const ns of namespaces) {
   }
 }
 
+// T-036: Join packages/shared/reason_keys.generated.json and danger-sign label_keys against triage.json (en/hi/te)
+const triageMaps = loadedLangMapsByNs.triage;
+if (existsSync(reasonKeysPath) && triageMaps?.en) {
+  const manifest = JSON.parse(readFileSync(reasonKeysPath, 'utf8'));
+  for (const fullKey of manifest.keys) {
+    const localKey = fullKey.replace(/^triage\./, '');
+    for (const lang of langs) {
+      if (!triageMaps[lang]?.has(localKey)) {
+        console.error(`[check:i18n] Missing generated triage reason key "${fullKey}" (expected "${localKey}") in ${lang}/triage.json`);
+        failed = true;
+      }
+    }
+  }
+}
+
+if (existsSync(rulesPath) && triageMaps?.en) {
+  const rules = JSON.parse(readFileSync(rulesPath, 'utf8'));
+  for (const sign of rules.danger_signs ?? []) {
+    for (const lang of langs) {
+      if (!triageMaps[lang]?.has(sign.label_key)) {
+        console.error(`[check:i18n] Missing danger sign label "${sign.label_key}" in ${lang}/triage.json`);
+        failed = true;
+      }
+    }
+  }
+}
+
 if (failed) process.exit(1);
-console.log(`[check:i18n] Verified ${namespaces.length} namespace(s) across en/hi/te.`);
+console.log(`[check:i18n] Verified ${namespaces.length} namespace(s) + all triage reason/danger-sign keys across en/hi/te.`);

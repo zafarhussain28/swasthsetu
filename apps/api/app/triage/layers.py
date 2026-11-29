@@ -368,8 +368,24 @@ def evaluate_missing_data(
                 }
             )
 
-    for prompt in validated.confirm_prompts:
-        flags.append(f"confirm:{prompt['field']}")
+    if validated.confirm_prompts:
+        confirm_rule = rules["vital_validation"]["confirm_prompt_rule"]
+        confirm_lvl: TriageLevel = confirm_rule["min_level"]
+        flags.append(confirm_rule["flag"])
+        level = max_level(level, confirm_lvl)
+        for prompt in validated.confirm_prompts:
+            flags.append(f"confirm:{prompt['field']}")
+            rule_id = f"confirm_verify_{prompt['field']}"
+            fired_ids.append(rule_id)
+            reasons.append(
+                {
+                    "rule_id": rule_id,
+                    "reason_key": confirm_rule["reason_key"],
+                    "level": confirm_lvl,
+                    "layer": "validation",
+                    "params": {"field": prompt["field"]},
+                }
+            )
 
     return LayerEvaluation(
         level=level,
