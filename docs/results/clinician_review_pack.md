@@ -28,7 +28,7 @@
 
 ---
 
-## 1. Clinician Questions & Open TODOs (`Q-01` to `Q-11`)
+## 1. Clinician Questions & Open TODOs (`Q-01` to `Q-13`)
 
 | Q-ID | Topic | Current Prototype Behaviour | Clinical Question for Reviewer | Decision (Approve / Change / Reject) | Clinician Notes |
 |---|---|---|---|---|---|
@@ -43,6 +43,8 @@
 | Q-09 | Hyperpyrexia (≥ 40.0 °C) minimum level (proposed_hyperpyrexia_ge_40c) | Currently INACTIVE (active: false, level: TBD). Under standard NEWS2, temp ≥ 39.1 °C scores +2 only (no standalone YELLOW/RED without other vitals). | Should temperature ≥ 40.0 °C become active, and at what minimum level (YELLOW vs RED)? | `[ ]` | |
 | Q-10 | Single extreme vital reading with NO symptoms (SBP ≥ 220 / 300, Temp ≤ 35.0 °C / 30.0 °C) | Under NEWS2 Scale 1 + docs/05 §3, single-3 SBP ≥ 220 (incl. 300) or Temp ≤ 35.0 °C (incl. 30.0 °C) stays YELLOW unless accompanied by escalatory symptoms (chest pain, severe headache, vision change, breathlessness, confusion). | Should extreme single readings without symptoms (e.g., SBP 240–300 or Temp 30.0–35.0 °C) remain YELLOW or trigger automatic RED? | `[ ]` | |
 | Q-11 | TEAM-CHOSEN "not_sure" linked-vital mappings (NOT from guideline) | IMPORTANT: The linked_vital_condition expressions used to escalate "not_sure" danger signs to RED were chosen by the prototype team, NOT taken from a published clinical guideline. The full list is itemized below (all 38 active hard-RED danger signs; neonate and child rows marked ⚠ TEAM-CHOSEN). | Review every linked-vital mapping in Section 6 (and the Q-11 table below) and CONFIRM or REPLACE each one. | `[ ]` | |
+| Q-12 | Emergency waiting instructions — General (clinician_review: pending) | Short conservative pre-transfer actions shown offline: (1) Stay with the patient; (2) Keep them calm; (3) Sit upright if breathless; (4) Recovery position ONLY if unconscious and breathing; (5) Press directly on bleeding; (6) Keep warm; (7) Nothing to eat or drink; (8) Give no medicines. | Approve or edit these 8 conservative waiting instructions shown offline on RED / emergency cases (translated en/hi/te, currently _review: pending). | `[ ]` | |
+| Q-13 | Emergency waiting instructions — Snakebite & Poisoning (clinician_review: pending) | Strictly restricted copy until clinician approval: "Call 108 now. Keep the patient still and calm." All general instructions (e.g. positioning/food/pressure) are withheld for snakebite and poisoning danger signs. | Confirm keeping snakebite & poisoning emergency guidance strictly limited to "Call 108 now, keep the patient still and calm" or specify approved first-aid steps. | `[ ]` | |
 
 ### Q-11 Itemized Linked-Vital Table (Prototype Team Choices — Confirm or Replace)
 

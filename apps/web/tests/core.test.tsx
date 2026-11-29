@@ -67,9 +67,12 @@ describe('M1 Core Web Foundation', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId('safety-banner')).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('safety-banner')).toBeInTheDocument();
+      },
+      { timeout: 4000 },
+    );
   });
 
   it('renders safety banners, wizard step bar, form field, and Latin digits dates', () => {

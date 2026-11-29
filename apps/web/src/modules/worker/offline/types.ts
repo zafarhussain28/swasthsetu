@@ -57,7 +57,7 @@ export interface OfflinePatientRecord {
 export interface OfflineEpisodeRecord {
   client_episode_id: string;
   server_id: string | null;
-  client_patient_id: string;
+  client_patient_id: string | null;
   status: string;
   current_level: TriageLevel;
   sync_status: 'pending' | 'synced' | 'failed';
@@ -162,6 +162,8 @@ export interface FacilityRecord {
   lng: number;
   phone: string;
   hours: string;
+  open_24x7: boolean;
+  last_verified: string;
   available: boolean;
   unavailable_reason?: string;
   emergency_capable: boolean;

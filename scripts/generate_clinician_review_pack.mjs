@@ -226,6 +226,18 @@ const QUESTIONS = [
     current: 'IMPORTANT: The linked_vital_condition expressions used to escalate "not_sure" danger signs to RED were chosen by the prototype team, NOT taken from a published clinical guideline. The full list is itemized below (all 38 active hard-RED danger signs; neonate and child rows marked ⚠ TEAM-CHOSEN).',
     question: 'Review every linked-vital mapping in Section 6 (and the Q-11 table below) and CONFIRM or REPLACE each one.',
   },
+  {
+    id: 'Q-12',
+    topic: 'Emergency waiting instructions — General (clinician_review: pending)',
+    current: 'Short conservative pre-transfer actions shown offline: (1) Stay with the patient; (2) Keep them calm; (3) Sit upright if breathless; (4) Recovery position ONLY if unconscious and breathing; (5) Press directly on bleeding; (6) Keep warm; (7) Nothing to eat or drink; (8) Give no medicines.',
+    question: 'Approve or edit these 8 conservative waiting instructions shown offline on RED / emergency cases (translated en/hi/te, currently _review: pending).',
+  },
+  {
+    id: 'Q-13',
+    topic: 'Emergency waiting instructions — Snakebite & Poisoning (clinician_review: pending)',
+    current: 'Strictly restricted copy until clinician approval: "Call 108 now. Keep the patient still and calm." All general instructions (e.g. positioning/food/pressure) are withheld for snakebite and poisoning danger signs.',
+    question: 'Confirm keeping snakebite & poisoning emergency guidance strictly limited to "Call 108 now, keep the patient still and calm" or specify approved first-aid steps.',
+  },
 ];
 
 // Build Markdown pack
@@ -260,7 +272,7 @@ md.push('| **ETAT / IMNCI** | WHO Emergency Triage Assessment & Treatment / Inte
 md.push('');
 md.push('---');
 md.push('');
-md.push('## 1. Clinician Questions & Open TODOs (`Q-01` to `Q-11`)');
+md.push('## 1. Clinician Questions & Open TODOs (`Q-01` to `Q-13`)');
 md.push('');
 md.push('| Q-ID | Topic | Current Prototype Behaviour | Clinical Question for Reviewer | Decision (Approve / Change / Reject) | Clinician Notes |');
 md.push('|---|---|---|---|---|---|');
@@ -645,7 +657,7 @@ const html = `<!doctype html>
   )}
 </section>
 
-<h2>1. Clinician Questions &amp; Open TODOs (Q-01 to Q-11)</h2>
+<h2>1. Clinician Questions &amp; Open TODOs (Q-01 to Q-13)</h2>
 ${htmlQuestions}
 
 <h3>Q-11 Itemized Linked-Vital Table (Prototype Team Choices — Confirm or Replace)</h3>

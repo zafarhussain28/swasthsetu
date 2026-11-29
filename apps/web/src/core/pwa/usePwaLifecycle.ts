@@ -10,13 +10,15 @@ export interface PwaLifecycleState {
 
 /**
  * Registers the versioned `/sw.js` emitted by VitePWA and requests durable storage.
- * Updates NEVER auto-reload; the caller decides when it is safe (never mid-intake).
+ * Updates NEVER auto-reload; reload happens ONLY when the worker clicks "Update now"
+ * between visits (never mid-intake).
  */
 export function usePwaLifecycle(intakeInProgress = false): PwaLifecycleState {
   const [needRefresh, setNeedRefresh] = useState(false);
   const [offlineReady, setOfflineReady] = useState(false);
   const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
   const waitingWorkerRef = useRef<ServiceWorker | null>(null);
+  const userRequestedUpdateRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -30,7 +32,10 @@ export function usePwaLifecycle(intakeInProgress = false): PwaLifecycleState {
     if (!('serviceWorker' in navigator)) return;
 
     const onControllerChange = () => {
-      window.location.reload();
+      if (userRequestedUpdateRef.current) {
+        userRequestedUpdateRef.current = false;
+        window.location.reload();
+      }
     };
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
 
@@ -70,6 +75,7 @@ export function usePwaLifecycle(intakeInProgress = false): PwaLifecycleState {
     if (intakeInProgress) return Promise.resolve();
     const waiting = waitingWorkerRef.current;
     if (waiting) {
+      userRequestedUpdateRef.current = true;
       waiting.postMessage({ type: 'SKIP_WAITING' });
     }
     return Promise.resolve();

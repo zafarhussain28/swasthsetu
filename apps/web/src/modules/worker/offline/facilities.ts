@@ -14,6 +14,10 @@ export interface FacilitiesSeedBundle {
 export const STATIC_FACILITY_SEED = seedBundle as FacilitiesSeedBundle;
 
 export async function seedOfflineBundleIfEmpty(db: SwasthSetuOfflineDB): Promise<void> {
+  const alreadySeeded = await db.meta.get('bundle_seeded');
+  if (alreadySeeded?.value === true) {
+    return;
+  }
   const facCount = await db.facilities.count();
   if (facCount === 0) {
     await db.facilities.bulkPut(STATIC_FACILITY_SEED.facilities);
@@ -22,6 +26,7 @@ export async function seedOfflineBundleIfEmpty(db: SwasthSetuOfflineDB): Promise
   if (vilCount === 0) {
     await db.villages.bulkPut(STATIC_FACILITY_SEED.villages);
   }
+  await db.meta.put({ key: 'bundle_seeded', value: true });
 }
 
 /**

@@ -48,10 +48,10 @@ Rules: pick the first unchecked task whose dependencies are done. Tick only afte
 - [x] T-047 Manual vitals form with validation ranges, °C/°F, not-measured, re-measure prompt
 - [x] T-048 Intake wizard (steps, autosave, review)
 - [x] T-049 Local triage integration + Triage Result band screen + safety banner
-- [ ] T-050 🛑 Emergency screen (108/112 `tel:`, nearest emergency-capable facility from cache, instructions, location-share notice, false-alarm cancel)
-- [ ] T-051 Facility cache bundle + Haversine ranking client-side
-- [ ] T-052 Home, patients list, tasks, inbox shells; sync center UI
-- [ ] T-053 Playwright `@offline`: intake → RED screen with network off (SC-01)
+- [x] T-050 🛑 Emergency screen (108/112 `tel:`, nearest emergency-capable facility from cache, instructions, location-share notice, false-alarm cancel)
+- [x] T-051 Facility cache bundle + Haversine ranking client-side
+- [x] T-052 Home, patients list, tasks, inbox shells; sync center UI
+- [x] T-053 Playwright `@offline`: intake → RED screen with network off (SC-01)
 
 ## M4 — Sync, audio, ASR
 - [ ] T-060 🛑 `/sync/push` idempotent batch apply + priority ordering + per-event results

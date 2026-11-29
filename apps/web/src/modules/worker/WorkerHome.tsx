@@ -1,8 +1,10 @@
 import {
+  Building2,
+  CheckCircle2,
   Home,
   Inbox,
   ListChecks,
-  OctagonAlert,
+  RefreshCw,
   User,
   UserPlus,
   Users,
@@ -13,40 +15,68 @@ import { useAuth } from '../../core/auth/AuthContext';
 import { SwUpdateBanner } from '../../core/pwa/SwUpdateBanner';
 import { FormField, Header, SafetyBanner, StatusChip } from '../../core/ui';
 import { ConsentStep } from './components/ConsentStep';
+import { EmergencyScreen } from './components/EmergencyScreen';
+import { FacilityFinderPanel } from './components/FacilityFinderPanel';
 import { IntakeWizard } from './components/IntakeWizard';
 import { PatientRegisterPanel } from './components/PatientRegisterPanel';
+import { SyncCenterPanel } from './components/SyncCenterPanel';
 import { TriageResultScreen } from './components/TriageResultScreen';
 import {
+  UnsyncedDataError,
+  createClientUuid,
+  enqueueOutboxEvent,
   getOutboxSummary,
   offlineDb,
+  wipeLocalPatientData,
   type OutboxSummary,
 } from './offline/db';
+import { linkPatientToManualEmergency } from './offline/emergencyHelpers';
 import { seedOfflineBundleIfEmpty } from './offline/facilities';
 import { createInitialIntakeDraft } from './offline/intakeHelpers';
 import { recordPatientConsentOffline } from './offline/patients';
 import type {
   ConsentChoice,
   IntakeDraftRecord,
+  OfflineMessageRecord,
   OfflinePatientRecord,
+  OfflineTaskRecord,
   OfflineTriageResultRecord,
+  VitalsDraftState,
 } from './offline/types';
 
 type WorkerTab = 'home' | 'patients' | 'tasks' | 'inbox' | 'me';
+type WorkerSubView = 'tab' | 'facilities' | 'sync';
 type VisitStage =
   | { kind: 'idle' }
   | { kind: 'pick_or_register' }
   | { kind: 'consent'; patient: OfflinePatientRecord }
   | { kind: 'consent_declined'; patient: OfflinePatientRecord }
   | { kind: 'wizard'; patient: OfflinePatientRecord; draft: IntakeDraftRecord }
-  | { kind: 'result'; patient: OfflinePatientRecord; result: OfflineTriageResultRecord }
-  | { kind: 'emergency_stub'; patient: OfflinePatientRecord | null };
+  | {
+      kind: 'result';
+      patient: OfflinePatientRecord;
+      result: OfflineTriageResultRecord;
+      vitalsSnapshot: VitalsDraftState | null;
+    }
+  | {
+      kind: 'emergency';
+      episodeId: string;
+      patient: OfflinePatientRecord | null;
+      result: OfflineTriageResultRecord | null;
+      vitalsSnapshot: VitalsDraftState | null;
+      villageName: string | null;
+      isManual: boolean;
+    };
 
 export default function WorkerHome() {
   const { t } = useTranslation(['common', 'worker']);
   const { user, setupOfflinePin, logout } = useAuth();
   const [tab, setTab] = useState<WorkerTab>('home');
+  const [subView, setSubView] = useState<WorkerSubView>('tab');
   const [visit, setVisit] = useState<VisitStage>({ kind: 'idle' });
   const [patients, setPatients] = useState<OfflinePatientRecord[]>([]);
+  const [tasks, setTasks] = useState<OfflineTaskRecord[]>([]);
+  const [messages, setMessages] = useState<OfflineMessageRecord[]>([]);
   const [outboxSummary, setOutboxSummary] = useState<OutboxSummary>({
     pendingCount: 0,
     redPendingCount: 0,
@@ -54,14 +84,21 @@ export default function WorkerHome() {
   });
   const [pinInput, setPinInput] = useState('');
   const [pinStatus, setPinStatus] = useState<string | null>(null);
+  const [wipeConfirmPending, setWipeConfirmPending] = useState(false);
 
   const refreshLocalState = useCallback(async () => {
     await seedOfflineBundleIfEmpty(offlineDb);
-    const [pts, summary] = await Promise.all([
+    const [pts, tsks, msgs, summary] = await Promise.all([
       offlineDb.patients.orderBy('created_at').reverse().toArray(),
+      offlineDb.tasks.toArray(),
+      offlineDb.messages.toArray(),
       getOutboxSummary(offlineDb),
     ]);
+    const rankWeight = { RED: 0, YELLOW: 1, GREEN: 2 };
+    tsks.sort((a, b) => rankWeight[a.priority] - rankWeight[b.priority]);
     setPatients(pts);
+    setTasks(tsks);
+    setMessages(msgs);
     setOutboxSummary(summary);
   }, []);
 
@@ -82,6 +119,45 @@ export default function WorkerHome() {
     };
     void hydrate();
   }, [refreshLocalState]);
+
+  const openManualOrActiveEmergency = () => {
+    // B1 + B2: Open EmergencyScreen immediately in-memory from ANY screen, even with no patient!
+    if (visit.kind === 'result') {
+      setVisit({
+        kind: 'emergency',
+        episodeId: visit.result.client_episode_id,
+        patient: visit.patient,
+        result: visit.result,
+        vitalsSnapshot: visit.vitalsSnapshot,
+        villageName: visit.patient.village,
+        isManual: false,
+      });
+      return;
+    }
+    if (visit.kind === 'wizard') {
+      setVisit({
+        kind: 'emergency',
+        episodeId: visit.draft.client_episode_id,
+        patient: visit.patient,
+        result: null,
+        vitalsSnapshot: visit.draft.vitals,
+        villageName: visit.patient.village,
+        isManual: true,
+      });
+      return;
+    }
+    if (visit.kind === 'emergency') return;
+
+    setVisit({
+      kind: 'emergency',
+      episodeId: createClientUuid(),
+      patient: null,
+      result: null,
+      vitalsSnapshot: null,
+      villageName: null,
+      isManual: true,
+    });
+  };
 
   const startVisitForPatient = (patient: OfflinePatientRecord) => {
     if (patient.consent_choice === 'agree' || patient.consent_choice === 'decline_recording') {
@@ -122,7 +198,36 @@ export default function WorkerHome() {
     }
   };
 
+  const handleCompleteTask = async (task: OfflineTaskRecord) => {
+    const now = new Date().toISOString();
+    await offlineDb.transaction('rw', [offlineDb.tasks, offlineDb.outbox], async () => {
+      await offlineDb.tasks.update(task.id, { status: 'done' });
+      await enqueueOutboxEvent(offlineDb, {
+        client_event_id: `task-done-${task.id}`,
+        type: 'task_completed',
+        entity_id: task.client_episode_id,
+        priority: task.priority === 'RED' ? 0 : task.priority === 'YELLOW' ? 1 : 2,
+        device_time: now,
+        payload: { task_id: task.id, client_episode_id: task.client_episode_id },
+      });
+    });
+    await refreshLocalState();
+  };
+
+  const handleWipeAndLogout = async (confirmed: boolean) => {
+    try {
+      await wipeLocalPatientData(offlineDb, { confirmed });
+      setWipeConfirmPending(false);
+      await logout();
+    } catch (err) {
+      if (err instanceof UnsyncedDataError) {
+        setWipeConfirmPending(true);
+      }
+    }
+  };
+
   const intakeInProgress = visit.kind === 'wizard';
+  const pendingTasksCount = tasks.filter((item) => item.status === 'pending').length;
 
   return (
     <div className="min-h-screen bg-paper pb-24">
@@ -130,18 +235,12 @@ export default function WorkerHome() {
         roleLabel={t('common:roles.worker')}
         pendingSyncCount={outboxSummary.pendingCount}
         showEmergencyButton
-        onEmergencyClick={() =>
-          setVisit({
-            kind: 'emergency_stub',
-            patient:
-              visit.kind === 'result' || visit.kind === 'wizard' ? visit.patient : null,
-          })
-        }
+        onEmergencyClick={openManualOrActiveEmergency}
       />
 
       <main className="mx-auto max-w-xl space-y-4 p-4">
         <SwUpdateBanner intakeInProgress={intakeInProgress} />
-        {visit.kind !== 'result' ? <SafetyBanner /> : null}
+        {visit.kind !== 'result' && visit.kind !== 'emergency' ? <SafetyBanner /> : null}
 
         {visit.kind === 'pick_or_register' ? (
           <div className="space-y-4">
@@ -225,8 +324,9 @@ export default function WorkerHome() {
             patient={visit.patient}
             initialDraft={visit.draft}
             onSubmitted={(result) => {
+              const vitalsSnapshot = visit.draft.vitals;
               void refreshLocalState();
-              setVisit({ kind: 'result', patient: visit.patient, result });
+              setVisit({ kind: 'result', patient: visit.patient, result, vitalsSnapshot });
             }}
             onCancel={() => {
               void offlineDb.meta.delete('active_draft_id');
@@ -239,7 +339,17 @@ export default function WorkerHome() {
           <TriageResultScreen
             patient={visit.patient}
             record={visit.result}
-            onOpenEmergency={() => setVisit({ kind: 'emergency_stub', patient: visit.patient })}
+            onOpenEmergency={() =>
+              setVisit({
+                kind: 'emergency',
+                episodeId: visit.result.client_episode_id,
+                patient: visit.patient,
+                result: visit.result,
+                vitalsSnapshot: visit.vitalsSnapshot,
+                villageName: visit.patient.village,
+                isManual: false,
+              })
+            }
             onDone={() => {
               void refreshLocalState();
               setVisit({ kind: 'idle' });
@@ -247,44 +357,57 @@ export default function WorkerHome() {
           />
         ) : null}
 
-        {visit.kind === 'emergency_stub' ? (
-          <div
-            className="space-y-3 rounded-panel border border-triage-red bg-triage-red-bg p-5 text-triage-red"
-            data-testid="emergency-placeholder-card"
-          >
-            <div className="flex items-center gap-2 text-xl font-bold">
-              <OctagonAlert className="h-6 w-6" aria-hidden="true" />
-              <span>{t('worker:emergency.call_108_112')}</span>
-            </div>
-            <p className="text-sm font-medium">
-              {visit.patient ? `${visit.patient.name} (${visit.patient.village}) — ` : ''}
-              {t('worker:emergency.pending_t050_notice')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <a
-                href="tel:108"
-                className="inline-flex min-h-[48px] items-center rounded-input bg-triage-red px-4 py-2 font-bold text-white"
-              >
-                108
-              </a>
-              <a
-                href="tel:112"
-                className="inline-flex min-h-[48px] items-center rounded-input bg-triage-red px-4 py-2 font-bold text-white"
-              >
-                112
-              </a>
-              <button
-                type="button"
-                onClick={() => setVisit({ kind: 'idle' })}
-                className="min-h-[48px] rounded-input border border-line bg-surface px-4 py-2 font-semibold text-ink"
-              >
-                {t('common:actions.back')}
-              </button>
-            </div>
+        {visit.kind === 'emergency' ? (
+          <EmergencyScreen
+            episodeId={visit.episodeId}
+            patient={visit.patient}
+            triageResult={visit.result?.result ?? null}
+            vitalsSnapshot={visit.vitalsSnapshot}
+            villageName={visit.villageName}
+            isManual={visit.isManual}
+            availablePatients={patients}
+            onLinkPatient={(linked) => {
+              void linkPatientToManualEmergency(visit.episodeId, linked).then(refreshLocalState);
+              setVisit({
+                ...visit,
+                patient: linked,
+                villageName: linked.village,
+              });
+            }}
+            onExit={() => {
+              void refreshLocalState();
+              setVisit({ kind: 'idle' });
+            }}
+          />
+        ) : null}
+
+        {visit.kind === 'idle' && subView === 'facilities' ? (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => setSubView('tab')}
+              className="min-h-[44px] rounded-input border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink"
+            >
+              {t('common:actions.back')}
+            </button>
+            <FacilityFinderPanel />
           </div>
         ) : null}
 
-        {visit.kind === 'idle' && tab === 'home' ? (
+        {visit.kind === 'idle' && subView === 'sync' ? (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => setSubView('tab')}
+              className="min-h-[44px] rounded-input border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink"
+            >
+              {t('common:actions.back')}
+            </button>
+            <SyncCenterPanel onChanged={refreshLocalState} />
+          </div>
+        ) : null}
+
+        {visit.kind === 'idle' && subView === 'tab' && tab === 'home' ? (
           <div className="space-y-4">
             <h1 className="text-xl font-bold text-ink">{t('worker:home.title')}</h1>
 
@@ -299,26 +422,54 @@ export default function WorkerHome() {
             </button>
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-panel border border-line bg-surface p-4">
-                <div className="text-sm text-ink-soft">{t('worker:home.patients_cached')}</div>
+              <button
+                type="button"
+                onClick={() => setTab('tasks')}
+                className="rounded-panel border border-line bg-surface p-4 text-left"
+              >
+                <div className="text-sm text-ink-soft">{t('worker:home.tasks_today')}</div>
                 <div className="mt-1 tabular-nums text-2xl font-bold text-ink">
-                  {patients.length}
+                  {pendingTasksCount}
                 </div>
-              </div>
-              <div className="rounded-panel border border-line bg-surface p-4">
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubView('sync')}
+                data-testid="open-sync-center-btn"
+                className="rounded-panel border border-line bg-surface p-4 text-left"
+              >
                 <div className="text-sm text-ink-soft">{t('worker:home.outbox_pending')}</div>
                 <div className="mt-1 flex items-center gap-2 tabular-nums text-2xl font-bold text-ink">
                   <span>{outboxSummary.pendingCount}</span>
-                  <StatusChip
-                    status={outboxSummary.pendingCount > 0 ? 'pending' : 'synced'}
-                  />
+                  <StatusChip status={outboxSummary.pendingCount > 0 ? 'pending' : 'synced'} />
                 </div>
-              </div>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setSubView('facilities')}
+                data-testid="open-facility-finder-btn"
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-panel border border-line bg-surface px-4 py-3 text-sm font-semibold text-brand"
+              >
+                <Building2 className="h-4 w-4" aria-hidden="true" />
+                <span>{t('worker:facilities.title')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubView('sync')}
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-panel border border-line bg-surface px-4 py-3 text-sm font-semibold text-brand"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>{t('worker:sync.title')}</span>
+              </button>
             </div>
           </div>
         ) : null}
 
-        {visit.kind === 'idle' && tab === 'patients' ? (
+        {visit.kind === 'idle' && subView === 'tab' && tab === 'patients' ? (
           <section className="space-y-3 rounded-panel border border-line bg-surface p-4">
             <h2 className="text-lg font-bold text-ink">{t('common:nav.patients')}</h2>
             {patients.length === 0 ? (
@@ -350,14 +501,61 @@ export default function WorkerHome() {
           </section>
         ) : null}
 
-        {visit.kind === 'idle' && (tab === 'tasks' || tab === 'inbox') ? (
-          <section className="space-y-2 rounded-panel border border-line bg-surface p-4">
-            <h2 className="text-lg font-bold text-ink">{t(`common:nav.${tab}`)}</h2>
-            <p className="text-sm text-ink-soft">{t('common:states.empty_hint')}</p>
+        {visit.kind === 'idle' && subView === 'tab' && tab === 'tasks' ? (
+          <section className="space-y-3 rounded-panel border border-line bg-surface p-4" data-testid="worker-tasks-tab">
+            <h2 className="text-lg font-bold text-ink">{t('common:nav.tasks')}</h2>
+            {tasks.length === 0 ? (
+              <p className="text-sm text-ink-soft">{t('common:states.empty_hint')}</p>
+            ) : (
+              <ul className="space-y-2">
+                {tasks.map((task) => (
+                  <li
+                    key={task.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-input border border-line bg-paper p-3 text-sm"
+                  >
+                    <div>
+                      <div className="font-semibold text-ink">{task.title}</div>
+                      <div className="text-xs text-ink-soft">
+                        {task.priority} · {task.status}
+                      </div>
+                    </div>
+                    {task.status === 'pending' ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleCompleteTask(task)}
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-input bg-brand px-3 py-1.5 text-xs font-semibold text-brand-ink"
+                      >
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        <span>{t('worker:tasks.mark_done')}</span>
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         ) : null}
 
-        {visit.kind === 'idle' && tab === 'me' ? (
+        {visit.kind === 'idle' && subView === 'tab' && tab === 'inbox' ? (
+          <section className="space-y-3 rounded-panel border border-line bg-surface p-4" data-testid="worker-inbox-tab">
+            <h2 className="text-lg font-bold text-ink">{t('common:nav.inbox')}</h2>
+            {messages.length === 0 ? (
+              <p className="text-sm text-ink-soft">{t('common:states.empty_hint')}</p>
+            ) : (
+              <ul className="space-y-2">
+                {messages.map((m) => (
+                  <li key={m.id} className="rounded-input border border-line bg-paper p-3 text-sm">
+                    <p>{m.body_en}</p>
+                    <p className="mt-1">{m.body_hi}</p>
+                    <p className="mt-1">{m.body_te}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
+
+        {visit.kind === 'idle' && subView === 'tab' && tab === 'me' ? (
           <section className="space-y-4 rounded-panel border border-line bg-surface p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -366,12 +564,34 @@ export default function WorkerHome() {
               </div>
               <button
                 type="button"
-                onClick={() => void logout()}
+                onClick={() => void handleWipeAndLogout(false)}
                 className="min-h-[48px] rounded-input border border-line bg-paper px-4 py-2 text-sm font-semibold text-ink"
               >
                 {t('common:actions.logout')}
               </button>
             </div>
+
+            {wipeConfirmPending ? (
+              <div className="space-y-2 rounded-panel border border-triage-red bg-triage-red-bg p-3 text-sm">
+                <p className="font-semibold text-triage-red">{t('worker:sync.wipe_confirm_msg')}</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleWipeAndLogout(true)}
+                    className="min-h-[44px] rounded-input bg-triage-red px-3 py-1.5 font-bold text-white"
+                  >
+                    {t('worker:sync.wipe_confirm_btn')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWipeConfirmPending(false)}
+                    className="min-h-[44px] rounded-input border border-line bg-surface px-3 py-1.5 text-ink"
+                  >
+                    {t('common:actions.cancel')}
+                  </button>
+                </div>
+              </div>
+            ) : null}
 
             <form onSubmit={(e) => void handleSetupPin(e)} className="space-y-3 border-t border-line pt-4">
               <FormField
@@ -414,7 +634,7 @@ export default function WorkerHome() {
               { id: 'me', icon: User },
             ] as const
           ).map(({ id, icon: Icon }) => {
-            const active = visit.kind === 'idle' && tab === id;
+            const active = visit.kind === 'idle' && subView === 'tab' && tab === id;
             return (
               <button
                 key={id}
@@ -424,10 +644,12 @@ export default function WorkerHome() {
                   if (!intakeInProgress) {
                     setVisit({ kind: 'idle' });
                   }
+                  setSubView('tab');
                   setTab(id);
                 }}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold ${active ? 'text-brand' : 'text-ink-soft'
-                  }`}
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold ${
+                  active ? 'text-brand' : 'text-ink-soft'
+                }`}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 <span>{t(`common:nav.${id}`)}</span>

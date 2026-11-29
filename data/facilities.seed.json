@@ -2,20 +2,96 @@
   "demo": true,
   "version": "1.0.0",
   "district": "Nalgonda Demo District",
-  "blocks": ["Chityal", "Devarakonda", "Miryalaguda"],
+  "blocks": [
+    "Chityal",
+    "Devarakonda",
+    "Miryalaguda"
+  ],
   "villages": [
-    { "id": "vil-01", "name": "Kothapally", "block": "Chityal", "lat": 17.2245, "lng": 79.1322 },
-    { "id": "vil-02", "name": "Vemulapally", "block": "Chityal", "lat": 17.2410, "lng": 79.1680 },
-    { "id": "vil-03", "name": "Narsapur", "block": "Chityal", "lat": 17.1980, "lng": 79.1045 },
-    { "id": "vil-04", "name": "Veliminedu", "block": "Chityal", "lat": 17.2602, "lng": 79.1190 },
-    { "id": "vil-05", "name": "Chandampet", "block": "Devarakonda", "lat": 16.6985, "lng": 78.9320 },
-    { "id": "vil-06", "name": "Gundlapally", "block": "Devarakonda", "lat": 16.7310, "lng": 78.8940 },
-    { "id": "vil-07", "name": "Pedda Adiserlapally", "block": "Devarakonda", "lat": 16.7650, "lng": 79.0120 },
-    { "id": "vil-08", "name": "Kondamallepally", "block": "Devarakonda", "lat": 16.7840, "lng": 78.9610 },
-    { "id": "vil-09", "name": "Vemulapadu", "block": "Miryalaguda", "lat": 16.8720, "lng": 79.5630 },
-    { "id": "vil-10", "name": "Thripuraram", "block": "Miryalaguda", "lat": 16.9250, "lng": 79.5110 },
-    { "id": "vil-11", "name": "Nidamanoor", "block": "Miryalaguda", "lat": 16.9680, "lng": 79.4820 },
-    { "id": "vil-12", "name": "Dameracherla", "block": "Miryalaguda", "lat": 16.7940, "lng": 79.6210 }
+    {
+      "id": "vil-01",
+      "name": "Kothapally",
+      "block": "Chityal",
+      "lat": 17.2245,
+      "lng": 79.1322
+    },
+    {
+      "id": "vil-02",
+      "name": "Vemulapally",
+      "block": "Chityal",
+      "lat": 17.241,
+      "lng": 79.168
+    },
+    {
+      "id": "vil-03",
+      "name": "Narsapur",
+      "block": "Chityal",
+      "lat": 17.198,
+      "lng": 79.1045
+    },
+    {
+      "id": "vil-04",
+      "name": "Veliminedu",
+      "block": "Chityal",
+      "lat": 17.2602,
+      "lng": 79.119
+    },
+    {
+      "id": "vil-05",
+      "name": "Chandampet",
+      "block": "Devarakonda",
+      "lat": 16.6985,
+      "lng": 78.932
+    },
+    {
+      "id": "vil-06",
+      "name": "Gundlapally",
+      "block": "Devarakonda",
+      "lat": 16.731,
+      "lng": 78.894
+    },
+    {
+      "id": "vil-07",
+      "name": "Pedda Adiserlapally",
+      "block": "Devarakonda",
+      "lat": 16.765,
+      "lng": 79.012
+    },
+    {
+      "id": "vil-08",
+      "name": "Kondamallepally",
+      "block": "Devarakonda",
+      "lat": 16.784,
+      "lng": 78.961
+    },
+    {
+      "id": "vil-09",
+      "name": "Vemulapadu",
+      "block": "Miryalaguda",
+      "lat": 16.872,
+      "lng": 79.563
+    },
+    {
+      "id": "vil-10",
+      "name": "Thripuraram",
+      "block": "Miryalaguda",
+      "lat": 16.925,
+      "lng": 79.511
+    },
+    {
+      "id": "vil-11",
+      "name": "Nidamanoor",
+      "block": "Miryalaguda",
+      "lat": 16.968,
+      "lng": 79.482
+    },
+    {
+      "id": "vil-12",
+      "name": "Dameracherla",
+      "block": "Miryalaguda",
+      "lat": 16.794,
+      "lng": 79.621
+    }
   ],
   "facilities": [
     {
@@ -30,9 +106,19 @@
       "hours": "24x7",
       "available": true,
       "emergency_capable": true,
-      "capabilities": ["emergency_stabilisation", "oxygen", "blood_bank", "lab_diagnostics", "maternity_ceoc", "pediatrics"],
+      "capabilities": [
+        "emergency",
+        "emergency_stabilisation",
+        "oxygen",
+        "blood_bank",
+        "lab_diagnostics",
+        "maternity_ceoc",
+        "pediatrics"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": true,
+      "last_verified": "2026-11-28T09:00:00Z"
     },
     {
       "id": "fac-chc-01",
@@ -40,14 +126,24 @@
       "type": "CHC",
       "block": "Chityal",
       "village": "Chityal",
-      "lat": 17.2290, "lng": 79.1390,
+      "lat": 17.229,
+      "lng": 79.139,
       "phone": "+91-90000-01002",
       "hours": "24x7",
       "available": true,
       "emergency_capable": true,
-      "capabilities": ["emergency_stabilisation", "oxygen", "ambulance", "maternity_beoc", "lab_diagnostics"],
+      "capabilities": [
+        "emergency",
+        "emergency_stabilisation",
+        "oxygen",
+        "ambulance",
+        "maternity_beoc",
+        "lab_diagnostics"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": true,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-chc-02",
@@ -55,15 +151,25 @@
       "type": "CHC",
       "block": "Devarakonda",
       "village": "Devarakonda",
-      "lat": 16.6950,
-      "lng": 78.9280,
+      "lat": 16.695,
+      "lng": 78.928,
       "phone": "+91-90000-01003",
       "hours": "24x7",
-      "available": true,
+      "available": false,
       "emergency_capable": true,
-      "capabilities": ["emergency_stabilisation", "oxygen", "ambulance", "maternity_ceoc", "lab_diagnostics"],
+      "capabilities": [
+        "emergency",
+        "emergency_stabilisation",
+        "oxygen",
+        "ambulance",
+        "maternity_ceoc",
+        "lab_diagnostics"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": true,
+      "last_verified": "2026-10-10T10:00:00Z",
+      "unavailable_reason": "Emergency bay & ambulance temporarily unavailable (demo test)"
     },
     {
       "id": "fac-chc-03",
@@ -72,14 +178,23 @@
       "block": "Miryalaguda",
       "village": "Miryalaguda",
       "lat": 16.8755,
-      "lng": 79.5660,
+      "lng": 79.566,
       "phone": "+91-90000-01004",
       "hours": "24x7",
       "available": true,
       "emergency_capable": true,
-      "capabilities": ["emergency_stabilisation", "oxygen", "ambulance", "pediatrics", "lab_diagnostics"],
+      "capabilities": [
+        "emergency",
+        "emergency_stabilisation",
+        "oxygen",
+        "ambulance",
+        "pediatrics",
+        "lab_diagnostics"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": true,
+      "last_verified": "2026-11-28T09:00:00Z"
     },
     {
       "id": "fac-phc-01",
@@ -87,31 +202,45 @@
       "type": "PHC",
       "block": "Chityal",
       "village": "Kothapally",
-      "lat": 17.2210,
-      "lng": 79.1290,
+      "lat": 17.221,
+      "lng": 79.129,
       "phone": "+91-90000-02001",
       "hours": "09:00-16:00 (Emergency on-call)",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["opd_consult", "anc_pnc", "immunisation", "basic_first_aid"],
+      "capabilities": [
+        "opd_consult",
+        "anc_pnc",
+        "immunisation",
+        "basic_first_aid"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-phc-02",
-      "name": "Veliminedu Demo PHC",
+      "name": "Veliminedu Demo 24x7 PHC",
       "type": "PHC",
       "block": "Chityal",
       "village": "Veliminedu",
-      "lat": 17.2580,
-      "lng": 79.1150,
+      "lat": 17.258,
+      "lng": 79.115,
       "phone": "+91-90000-02002",
-      "hours": "09:00-16:00",
+      "hours": "24x7",
       "available": true,
-      "emergency_capable": false,
-      "capabilities": ["opd_consult", "anc_pnc", "immunisation"],
+      "emergency_capable": true,
+      "capabilities": [
+        "emergency",
+        "opd_consult",
+        "anc_pnc",
+        "immunisation"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": true,
+      "last_verified": "2026-10-10T10:00:00Z"
     },
     {
       "id": "fac-phc-03",
@@ -119,15 +248,21 @@
       "type": "PHC",
       "block": "Devarakonda",
       "village": "Chandampet",
-      "lat": 16.7010,
-      "lng": 78.9360,
+      "lat": 16.701,
+      "lng": 78.936,
       "phone": "+91-90000-02003",
       "hours": "09:00-16:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["opd_consult", "anc_pnc", "basic_first_aid"],
+      "capabilities": [
+        "opd_consult",
+        "anc_pnc",
+        "basic_first_aid"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-28T09:00:00Z"
     },
     {
       "id": "fac-phc-04",
@@ -135,15 +270,20 @@
       "type": "PHC",
       "block": "Devarakonda",
       "village": "Gundlapally",
-      "lat": 16.7340,
-      "lng": 78.8980,
+      "lat": 16.734,
+      "lng": 78.898,
       "phone": "+91-90000-02004",
       "hours": "09:00-16:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["opd_consult", "immunisation"],
+      "capabilities": [
+        "opd_consult",
+        "immunisation"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-phc-05",
@@ -151,15 +291,21 @@
       "type": "PHC",
       "block": "Miryalaguda",
       "village": "Thripuraram",
-      "lat": 16.9230,
-      "lng": 79.5140,
+      "lat": 16.923,
+      "lng": 79.514,
       "phone": "+91-90000-02005",
       "hours": "09:00-16:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["opd_consult", "anc_pnc", "basic_first_aid"],
+      "capabilities": [
+        "opd_consult",
+        "anc_pnc",
+        "basic_first_aid"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-phc-06",
@@ -167,15 +313,20 @@
       "type": "PHC",
       "block": "Miryalaguda",
       "village": "Nidamanoor",
-      "lat": 16.9700,
-      "lng": 79.4850,
+      "lat": 16.97,
+      "lng": 79.485,
       "phone": "+91-90000-02006",
       "hours": "09:00-16:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["opd_consult", "immunisation"],
+      "capabilities": [
+        "opd_consult",
+        "immunisation"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-28T09:00:00Z"
     },
     {
       "id": "fac-sc-01",
@@ -184,14 +335,20 @@
       "block": "Chityal",
       "village": "Narsapur",
       "lat": 17.1965,
-      "lng": 79.1060,
+      "lng": 79.106,
       "phone": "+91-90000-03001",
       "hours": "09:00-15:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["anc_pnc", "immunisation", "vitals_screening"],
+      "capabilities": [
+        "anc_pnc",
+        "immunisation",
+        "vitals_screening"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-sc-02",
@@ -205,9 +362,14 @@
       "hours": "09:00-15:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["anc_pnc", "vitals_screening"],
+      "capabilities": [
+        "anc_pnc",
+        "vitals_screening"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-sc-03",
@@ -216,14 +378,19 @@
       "block": "Devarakonda",
       "village": "Kondamallepally",
       "lat": 16.7825,
-      "lng": 78.9590,
+      "lng": 78.959,
       "phone": "+91-90000-03003",
       "hours": "09:00-15:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["anc_pnc", "immunisation"],
+      "capabilities": [
+        "anc_pnc",
+        "immunisation"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-28T09:00:00Z"
     },
     {
       "id": "fac-sc-04",
@@ -232,14 +399,19 @@
       "block": "Miryalaguda",
       "village": "Dameracherla",
       "lat": 16.7955,
-      "lng": 79.6190,
+      "lng": 79.619,
       "phone": "+91-90000-03004",
       "hours": "09:00-15:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["anc_pnc", "vitals_screening"],
+      "capabilities": [
+        "anc_pnc",
+        "vitals_screening"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-lab-01",
@@ -254,9 +426,16 @@
       "available": false,
       "unavailable_reason": "Analyzer calibration pending (demo recovery test)",
       "emergency_capable": false,
-      "capabilities": ["cbc", "blood_glucose", "malaria_rdt", "urine_routine"],
+      "capabilities": [
+        "cbc",
+        "blood_glucose",
+        "malaria_rdt",
+        "urine_routine"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-lab-02",
@@ -265,14 +444,21 @@
       "block": "Chityal",
       "village": "Veliminedu",
       "lat": 17.2565,
-      "lng": 79.1210,
+      "lng": 79.121,
       "phone": "+91-90000-04002",
       "hours": "08:30-16:30",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["cbc", "blood_glucose", "malaria_rdt", "urine_routine"],
+      "capabilities": [
+        "cbc",
+        "blood_glucose",
+        "malaria_rdt",
+        "urine_routine"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-28T09:00:00Z"
     },
     {
       "id": "fac-lab-03",
@@ -280,15 +466,22 @@
       "type": "LAB",
       "block": "Devarakonda",
       "village": "Devarakonda",
-      "lat": 16.6970,
-      "lng": 78.9310,
+      "lat": 16.697,
+      "lng": 78.931,
       "phone": "+91-90000-04003",
       "hours": "08:00-18:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["cbc", "blood_glucose", "malaria_rdt", "sputum_tb"],
+      "capabilities": [
+        "cbc",
+        "blood_glucose",
+        "malaria_rdt",
+        "sputum_tb"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-lab-04",
@@ -296,15 +489,22 @@
       "type": "LAB",
       "block": "Miryalaguda",
       "village": "Miryalaguda",
-      "lat": 16.8740,
-      "lng": 79.5690,
+      "lat": 16.874,
+      "lng": 79.569,
       "phone": "+91-90000-04004",
       "hours": "08:00-18:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["cbc", "blood_glucose", "dengue_ns1", "urine_routine"],
+      "capabilities": [
+        "cbc",
+        "blood_glucose",
+        "dengue_ns1",
+        "urine_routine"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-lab-05",
@@ -313,14 +513,22 @@
       "block": "Chityal",
       "village": "Nalgonda Town",
       "lat": 17.0588,
-      "lng": 79.2660,
+      "lng": 79.266,
       "phone": "+91-90000-04005",
       "hours": "24x7",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["cbc", "blood_glucose", "electrolytes", "troponin", "malaria_rdt"],
+      "capabilities": [
+        "cbc",
+        "blood_glucose",
+        "electrolytes",
+        "troponin",
+        "malaria_rdt"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": true,
+      "last_verified": "2026-11-28T09:00:00Z"
     },
     {
       "id": "fac-pharm-01",
@@ -334,9 +542,15 @@
       "hours": "08:00-21:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["essential_medicines", "ors_zinc", "ifa_tablets"],
+      "capabilities": [
+        "essential_medicines",
+        "ors_zinc",
+        "ifa_tablets"
+      ],
       "cost_band": "low_generic",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-pharm-02",
@@ -350,9 +564,15 @@
       "hours": "09:00-16:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["essential_medicines", "ors_zinc", "antibiotics_first_line"],
+      "capabilities": [
+        "essential_medicines",
+        "ors_zinc",
+        "antibiotics_first_line"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-pharm-03",
@@ -366,9 +586,15 @@
       "hours": "08:00-21:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["essential_medicines", "ors_zinc", "antihypertensives"],
+      "capabilities": [
+        "essential_medicines",
+        "ors_zinc",
+        "antihypertensives"
+      ],
       "cost_band": "low_generic",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-28T09:00:00Z"
     },
     {
       "id": "fac-pharm-04",
@@ -382,9 +608,15 @@
       "hours": "08:00-21:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["essential_medicines", "ors_zinc", "insulin_cold_chain"],
+      "capabilities": [
+        "essential_medicines",
+        "ors_zinc",
+        "insulin_cold_chain"
+      ],
       "cost_band": "low_generic",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-pharm-05",
@@ -398,9 +630,14 @@
       "hours": "09:00-17:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["essential_medicines", "ors_zinc"],
+      "capabilities": [
+        "essential_medicines",
+        "ors_zinc"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-24T12:00:00Z"
     },
     {
       "id": "fac-clin-01",
@@ -414,9 +651,15 @@
       "hours": "09:00-18:00",
       "available": true,
       "emergency_capable": false,
-      "capabilities": ["teleconsult_booth", "vitals_screening", "anc_pnc"],
+      "capabilities": [
+        "teleconsult_booth",
+        "vitals_screening",
+        "anc_pnc"
+      ],
       "cost_band": "free_govt",
-      "demo": true
+      "demo": true,
+      "open_24x7": false,
+      "last_verified": "2026-11-28T09:00:00Z"
     }
   ]
 }
