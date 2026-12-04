@@ -427,4 +427,70 @@ describe('TS Triage Engine, Oracle Parity & Mutation Tests (T-031)', () => {
     );
     expect(proposedTest.level).toBe('GREEN');
   });
+
+  it('matches canonical rule IDs/thresholds and reads all rules from config with zero hardcoded thresholds', () => {
+    const spo2Rule = loaded.rules.rules.find((r) => r.id === 'adult_hard_red_spo2_le_91');
+    expect(spo2Rule?.condition).toEqual({ op: 'lte', field: 'vitals.spo2', value: 91 });
+    expect(loaded.rules.news2.aggregate_mapping.red_min_score).toBe(7);
+    expect(loaded.rules.news2.tables.spo2[0]).toEqual({ min: null, max: 91, points: 3 });
+
+    // Exact adult scenario verification: 35y F, SpO2 89, RR 26, SBP 88, Temp 38.5 C, Pulse 115, severe_breathing_difficulty
+    const exactAdult = evaluateTriage(
+      {
+        age_years: 35,
+        sex: 'F',
+        vitals: {
+          spo2: 89,
+          resp_rate: 26,
+          sbp: 88,
+          temp_c: 38.5,
+          pulse: 115,
+          consciousness: 'alert',
+          on_supplemental_o2: false,
+        },
+        symptoms: ['breathing_difficulty'],
+        danger_signs: { severe_breathing_difficulty: 'yes' },
+      },
+      loaded,
+    );
+    expect(exactAdult.level).toBe('RED');
+    expect(exactAdult.news2_score).toBe(12);
+    expect(exactAdult.fired_rule_ids).toEqual([
+      'adult_hard_red_rr_le_8_or_ge_25',
+      'adult_hard_red_sbp_le_90',
+      'adult_hard_red_spo2_le_91',
+      'news2_ge_7',
+      'news2_single_param_3',
+      'severe_breathing_difficulty',
+    ]);
+
+    // Mutate cloned rules config: rename rule ID + move SpO2 threshold from 91 -> 85 and confirm engine follows config, not hardcoded numbers
+    const cloned = JSON.parse(JSON.stringify(loaded.rules)) as TriageRulesConfig;
+    const targetRule = cloned.rules.find((r) => r.id === 'adult_hard_red_spo2_le_91')!;
+    targetRule.id = 'renamed_spo2_rule_lt_86';
+    (targetRule.condition as { value: number }).value = 85;
+    cloned.news2.tables.spo2[0]!.max = 85;
+    cloned.news2.tables.spo2[1]!.min = 86;
+
+    const customLoaded = { rules: cloned, rulesHash: loaded.rulesHash };
+    const at89 = evaluateTriage(
+      { ...normalAdult(), vitals: { ...normalAdult().vitals, spo2: 89 } },
+      customLoaded,
+    );
+    expect(at89.fired_rule_ids).not.toContain('adult_hard_red_spo2_le_91');
+    expect(at89.fired_rule_ids).not.toContain('renamed_spo2_rule_lt_86');
+
+    const at84 = evaluateTriage(
+      { ...normalAdult(), vitals: { ...normalAdult().vitals, spo2: 84 } },
+      customLoaded,
+    );
+    expect(at84.fired_rule_ids).toContain('renamed_spo2_rule_lt_86');
+    expect(at84.level).toBe('RED');
+
+    // Assert engine TS sources never reference stale/wrong rule ID literals
+    for (const file of ['ast.ts', 'engine.ts', 'layers.ts', 'normalize.ts', 'validate.ts']) {
+      const src = readFileSync(resolve(getSharedPackageRoot(), 'src/triage', file), 'utf-8');
+      expect(src).not.toMatch(/le_90|news2_aggregate_7_plus|adult_hard_red_/);
+    }
+  });
 });

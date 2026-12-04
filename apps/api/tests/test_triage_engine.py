@@ -119,3 +119,74 @@ def test_pathways_and_stage_b_upgrade_only() -> None:
     )
     assert stage_b["level"] == "RED"
     assert stage_b["urgency"] == "immediate"
+
+
+def test_engine_obeys_rules_config_ids_and_thresholds_without_hardcoding() -> None:
+    import copy
+    import re
+    from pathlib import Path
+
+    loaded = get_loaded_rules()
+    spo2_rule = next(r for r in loaded.rules["rules"] if r["id"] == "adult_hard_red_spo2_le_91")
+    assert spo2_rule["condition"] == {"op": "lte", "field": "vitals.spo2", "value": 91}
+    assert loaded.rules["news2"]["aggregate_mapping"]["red_min_score"] == 7
+
+    exact_adult = evaluate_triage(
+        {
+            "age_years": 35,
+            "sex": "F",
+            "vitals": {
+                "spo2": 89,
+                "resp_rate": 26,
+                "sbp": 88,
+                "temp_c": 38.5,
+                "pulse": 115,
+                "consciousness": "alert",
+                "on_supplemental_o2": False,
+            },
+            "symptoms": ["breathing_difficulty"],
+            "danger_signs": {"severe_breathing_difficulty": "yes"},
+        },
+        loaded,
+    )
+    assert exact_adult["level"] == "RED"
+    assert exact_adult["news2_score"] == 12
+    assert exact_adult["fired_rule_ids"] == [
+        "adult_hard_red_rr_le_8_or_ge_25",
+        "adult_hard_red_sbp_le_90",
+        "adult_hard_red_spo2_le_91",
+        "news2_ge_7",
+        "news2_single_param_3",
+        "severe_breathing_difficulty",
+    ]
+
+    mutated = copy.deepcopy(loaded.rules)
+    target_rule = next(r for r in mutated["rules"] if r["id"] == "adult_hard_red_spo2_le_91")
+    target_rule["id"] = "renamed_spo2_rule_lt_86"
+    target_rule["condition"]["value"] = 85
+    mutated["news2"]["tables"]["spo2"][0]["max"] = 85
+    mutated["news2"]["tables"]["spo2"][1]["min"] = 86
+
+    custom_loaded = type(loaded)(rules=mutated, rules_hash=loaded.rules_hash)
+    base_vitals = _normal_adult()["vitals"]
+    assert isinstance(base_vitals, dict)
+    at89 = evaluate_triage(
+        {**_normal_adult(), "vitals": {**base_vitals, "spo2": 89}},
+        custom_loaded,
+    )
+    assert "adult_hard_red_spo2_le_91" not in at89["fired_rule_ids"]
+    assert "renamed_spo2_rule_lt_86" not in at89["fired_rule_ids"]
+
+    at84 = evaluate_triage(
+        {**_normal_adult(), "vitals": {**base_vitals, "spo2": 84}},
+        custom_loaded,
+    )
+    assert "renamed_spo2_rule_lt_86" in at84["fired_rule_ids"]
+    assert at84["level"] == "RED"
+
+    triage_dir = Path(__file__).resolve().parents[1] / "app" / "triage"
+    for py_file in triage_dir.glob("*.py"):
+        src = py_file.read_text(encoding="utf-8")
+        assert not re.search(
+            r"le_90|news2_aggregate_7_plus|adult_hard_red_", src
+        ), f"Unexpected literal in {py_file}"

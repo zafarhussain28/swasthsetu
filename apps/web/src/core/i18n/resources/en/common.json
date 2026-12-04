@@ -44,5 +44,14 @@
     "doctor": "Doctor",
     "patient": "Patient",
     "admin": "District Admin"
+  },
+  "demo": {
+    "ribbon": "Demo mode active — worker quick setup is a prototype shortcut only (real onboarding uses roster + invite code + OTP in M8).",
+    "worker_setup_title": "Demo worker quick setup",
+    "worker_setup_hint": "Creates a local device-only worker PIN session for offline prototype testing (VITE_DEMO_MODE=true).",
+    "worker_name": "Worker name",
+    "worker_pin": "Set 4–6 digit offline PIN",
+    "worker_submit": "Enter worker workspace (Demo)",
+    "worker_invalid": "Enter a name (min 2 chars) and a 4–6 digit PIN."
   }
 }

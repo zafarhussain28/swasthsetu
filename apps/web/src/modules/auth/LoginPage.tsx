@@ -9,9 +9,10 @@ import { getOfflineWindowStatus } from '../worker/offline/offlineAuth';
 import type { OfflineSessionRecord } from '../worker/offline/types';
 
 export default function LoginPage() {
-  const { t } = useTranslation(['common', 'errors', 'worker']);
-  const { login, unlockWithPin } = useAuth();
+  const { t, i18n } = useTranslation(['common', 'errors', 'worker']);
+  const { login, unlockWithPin, activateDemoWorkerOfflineSession } = useAuth();
   const navigate = useNavigate();
+  const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -19,6 +20,9 @@ export default function LoginPage() {
   const [cachedSession, setCachedSession] = useState<OfflineSessionRecord | null>(null);
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
+  const [demoName, setDemoName] = useState('');
+  const [demoPin, setDemoPin] = useState('');
+  const [demoError, setDemoError] = useState<string | null>(null);
   const [healthText, setHealthText] = useState<string | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const [checkCount, setCheckCount] = useState(0);
@@ -88,12 +92,39 @@ export default function LoginPage() {
     }
   };
 
+  const handleDemoWorkerSetup = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!isDemoMode) return;
+    setDemoError(null);
+    const langPref =
+      i18n.language === 'hi' || i18n.language === 'te' ? i18n.language : 'en';
+    try {
+      await activateDemoWorkerOfflineSession({
+        name: demoName,
+        pin: demoPin,
+        langPref,
+      });
+      await navigate('/worker');
+    } catch {
+      setDemoError(t('common:demo.worker_invalid'));
+    }
+  };
+
   const windowInfo = cachedSession ? getOfflineWindowStatus(cachedSession) : null;
 
   return (
     <div className="min-h-screen bg-paper">
       <Header />
       <main className="mx-auto max-w-md space-y-6 p-6">
+        {isDemoMode ? (
+          <div
+            role="status"
+            data-testid="demo-mode-ribbon"
+            className="rounded-panel border border-triage-yellow bg-triage-yellow-bg px-4 py-2.5 text-xs font-bold text-triage-yellow"
+          >
+            {t('common:demo.ribbon')}
+          </div>
+        ) : null}
         {cachedSession ? (
           <div
             className="rounded-panel border border-brand/30 bg-surface p-5"
@@ -158,6 +189,43 @@ export default function LoginPage() {
             </button>
           </form>
         </div>
+
+        {isDemoMode ? (
+          <div
+            className="rounded-panel border border-triage-yellow/50 bg-surface p-5"
+            data-testid="demo-worker-register-card"
+          >
+            <h2 className="text-base font-bold text-ink">{t('common:demo.worker_setup_title')}</h2>
+            <p className="mt-1 text-xs text-ink-soft">{t('common:demo.worker_setup_hint')}</p>
+            <form onSubmit={(e) => void handleDemoWorkerSetup(e)} className="mt-4 space-y-3">
+              <FormField
+                id="demo-worker-name"
+                label={t('common:demo.worker_name')}
+                value={demoName}
+                onChange={(e) => setDemoName(e.target.value)}
+                required
+              />
+              <FormField
+                id="demo-worker-pin"
+                label={t('common:demo.worker_pin')}
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                value={demoPin}
+                onChange={(e) => setDemoPin(e.target.value)}
+                required
+              />
+              {demoError ? <ErrorState message={demoError} /> : null}
+              <button
+                type="submit"
+                data-testid="demo-worker-register-submit"
+                className="min-h-[48px] w-full rounded-input border border-brand bg-paper px-4 py-2 font-semibold text-brand"
+              >
+                {t('common:demo.worker_submit')}
+              </button>
+            </form>
+          </div>
+        ) : null}
 
         <div className="rounded-panel border border-line bg-surface p-4" data-testid="health-card">
           <div className="flex items-center justify-between gap-2">

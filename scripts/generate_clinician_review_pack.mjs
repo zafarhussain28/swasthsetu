@@ -253,11 +253,11 @@ md.push(`- **Rules Version:** \`${rules.version}\``);
 md.push(`- **Canonical Rules SHA-256 (Sign-Off Target):** \`${verifiedHash}\``);
 md.push(`- **Total Scenarios Evaluated:** ${scenarios.length} (${scenarioFiles.join(', ')}) — TS & Python byte-exact parity verified.`);
 md.push('- **What to Focus On (Priority Order):**');
-md.push('  1. **Section 1 (`Q-01`–`Q-11`):** Open clinical design choices, especially **Q-01** (`SpO2 92–94%`), **Q-09** (`temp ≥ 40.0 °C`), **Q-10** (symptom-free extreme SBP/Temp), and **Q-11** (team-chosen `"not_sure"` linked vitals).');
+md.push('  1. **Section 1 (`Q-01`–`Q-13`):** Open clinical design choices, especially **Q-01** (`SpO2 92–94%`), **Q-09** (`temp ≥ 40.0 °C`), **Q-10** (symptom-free extreme SBP/Temp), **Q-11** (team-chosen `"not_sure"` linked vitals), and **Q-12/Q-13** (offline waiting instructions & snakebite restriction).');
 md.push('  2. **Sections 4–7:** NEWS2 chart, active vital/compound rules, danger-sign checklists (`⚠ TEAM-CHOSEN` neonate/child linked vitals), and inactive proposed additions (heatstroke, hyperpyrexia).');
-md.push('  3. **Section 8 Clinical Vignettes (`adult-sunita-001` and all `vig-*` rows, 30 cases):** End-to-end clinical realism check.');
-md.push('  4. **Section 8 Boundary Sample:** Spot-check a sample of `bnd-*` rows (these are mechanically derived ±1 edges from the NEWS2/validation/age charts).');
-md.push('- **How to Record Decisions:** Fill [clinician_decisions_template.csv](file:///c:/Users/hiuna/OneDrive/Documents/major%20project%20asha/docs/results/clinician_decisions_template.csv) (`APPROVE`, `CHANGE`, or `REJECT` with `new_value` and `notes`) or mark this sheet / saved PDF (`clinician_review_pack.html`).');
+md.push('  3. **Section 8 Clinical Vignettes (`adult-sunita-001` & all `vig-*` rows, 30 cases):** End-to-end clinical realism audit.');
+md.push('  4. **Section 8 Boundary Sample (`bnd-*`):** Spot-check a sample of `bnd-*` rows (these are mechanically derived ±1 edges from the NEWS2/validation/age charts).');
+md.push('- **How to Record Decisions:** Fill [`clinician_decisions_template.csv`](./clinician_decisions_template.csv) (`APPROVE`, `CHANGE`, or `REJECT` with `new_value` and `notes`) or mark this sheet / saved PDF (`clinician_review_pack.html`).');
 md.push('');
 md.push('### Acronym Glossary');
 md.push('');
@@ -637,7 +637,7 @@ const html = `<!doctype html>
     <p><strong>Canonical Rules SHA-256 (Sign-Off Target):</strong><br><code>${escapeHtml(verifiedHash)}</code></p>
     <p><strong>What to Focus On (Priority Order):</strong></p>
     <ol>
-      <li><strong>Section 1 Questions (Q-01 to Q-11):</strong> Key policy choices, especially <em>SpO2 92–94%</em> (Q-01), <em>temp ≥ 40.0 °C</em> (Q-09), <em>symptom-free extreme SBP/Temp</em> (Q-10), and <em>prototype-team linked vitals</em> (Q-11).</li>
+      <li><strong>Section 1 Questions (Q-01 to Q-13):</strong> Key policy choices, especially <em>SpO2 92–94%</em> (Q-01), <em>temp ≥ 40.0 °C</em> (Q-09), <em>symptom-free extreme SBP/Temp</em> (Q-10), <em>prototype-team linked vitals</em> (Q-11), and <em>offline waiting instructions</em> (Q-12/Q-13).</li>
       <li><strong>Sections 4 to 7:</strong> Adult NEWS2 Scale 1 chart, active vital/compound rules, danger-sign checklists (with <em>&#9888; TEAM-CHOSEN</em> neonate/child linked vitals), and inactive proposed additions.</li>
       <li><strong>Section 8 Vignettes (<code>adult-sunita-001</code> &amp; <code>vig-*</code>, 30 hand-written cases):</strong> Clinical realism audit.</li>
       <li><strong>Section 8 Boundary Sample (<code>bnd-*</code>):</strong> Spot-check only — mechanically generated ±1 edges from the NEWS2/validation/age charts.</li>

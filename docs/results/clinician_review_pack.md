@@ -9,11 +9,11 @@
 - **Canonical Rules SHA-256 (Sign-Off Target):** `f599c963f127c7702befaee29a8a2086a5051ac452a1be772dbb10fc916ab669`
 - **Total Scenarios Evaluated:** 173 (boundary_generated.json, clinical_vignettes.json) — TS & Python byte-exact parity verified.
 - **What to Focus On (Priority Order):**
-  1. **Section 1 (`Q-01`–`Q-11`):** Open clinical design choices, especially **Q-01** (`SpO2 92–94%`), **Q-09** (`temp ≥ 40.0 °C`), **Q-10** (symptom-free extreme SBP/Temp), and **Q-11** (team-chosen `"not_sure"` linked vitals).
+  1. **Section 1 (`Q-01`–`Q-13`):** Open clinical design choices, especially **Q-01** (`SpO2 92–94%`), **Q-09** (`temp ≥ 40.0 °C`), **Q-10** (symptom-free extreme SBP/Temp), **Q-11** (team-chosen `"not_sure"` linked vitals), and **Q-12/Q-13** (offline waiting instructions & snakebite restriction).
   2. **Sections 4–7:** NEWS2 chart, active vital/compound rules, danger-sign checklists (`⚠ TEAM-CHOSEN` neonate/child linked vitals), and inactive proposed additions (heatstroke, hyperpyrexia).
-  3. **Section 8 Clinical Vignettes (`adult-sunita-001` and all `vig-*` rows, 30 cases):** End-to-end clinical realism check.
-  4. **Section 8 Boundary Sample:** Spot-check a sample of `bnd-*` rows (these are mechanically derived ±1 edges from the NEWS2/validation/age charts).
-- **How to Record Decisions:** Fill [clinician_decisions_template.csv](file:///c:/Users/hiuna/OneDrive/Documents/major%20project%20asha/docs/results/clinician_decisions_template.csv) (`APPROVE`, `CHANGE`, or `REJECT` with `new_value` and `notes`) or mark this sheet / saved PDF (`clinician_review_pack.html`).
+  3. **Section 8 Clinical Vignettes (`adult-sunita-001` & all `vig-*` rows, 30 cases):** End-to-end clinical realism audit.
+  4. **Section 8 Boundary Sample (`bnd-*`):** Spot-check a sample of `bnd-*` rows (these are mechanically derived ±1 edges from the NEWS2/validation/age charts).
+- **How to Record Decisions:** Fill [`clinician_decisions_template.csv`](./clinician_decisions_template.csv) (`APPROVE`, `CHANGE`, or `REJECT` with `new_value` and `notes`) or mark this sheet / saved PDF (`clinician_review_pack.html`).
 
 ### Acronym Glossary
 

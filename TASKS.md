@@ -122,6 +122,7 @@ Rules: pick the first unchecked task whose dependencies are done. Tick only afte
 - [ ] T-121 🧑 Native-speaker i18n review pass; clear `_review` flags only via human
 - [ ] T-122 Performance pass (bundle size, first load, emergency < 1 s)
 - [ ] T-123 Demo seed/reset, mock toggles, pre-recorded audio set
+- [ ] T-123a Remove or disable the `VITE_DEMO_MODE` worker self-registration shortcut before final demo build (real onboarding via roster + invite code + OTP in T-103 / D-13)
 - [ ] T-124 README (setup, free-tier deploy, limitations, how to run demo)
 - [ ] T-125 Demo rehearsal ×2 against `docs/10 §6`
 - [ ] T-126 Report assets: architecture figure, novelty statement, limitations, metrics tables

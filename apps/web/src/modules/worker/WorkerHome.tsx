@@ -442,7 +442,11 @@ export default function WorkerHome() {
                 <div className="text-sm text-ink-soft">{t('worker:home.outbox_pending')}</div>
                 <div className="mt-1 flex items-center gap-2 tabular-nums text-2xl font-bold text-ink">
                   <span>{outboxSummary.pendingCount}</span>
-                  <StatusChip status={outboxSummary.pendingCount > 0 ? 'pending' : 'synced'} />
+                  {outboxSummary.pendingCount > 0 ? (
+                    <StatusChip status="pending" />
+                  ) : outboxSummary.lastSyncAt ? (
+                    <StatusChip status="synced" />
+                  ) : null}
                 </div>
               </button>
             </div>

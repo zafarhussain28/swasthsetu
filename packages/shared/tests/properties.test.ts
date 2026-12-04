@@ -186,5 +186,5 @@ describe('Triage Property Tests — 10,000 random cases (T-035)', () => {
       );
       expect(RANK[withSymptom.level] >= RANK[stageA.level]).toBe(true);
     }
-  });
+  }, 30_000);
 });

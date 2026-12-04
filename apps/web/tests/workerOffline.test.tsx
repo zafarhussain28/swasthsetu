@@ -1,10 +1,14 @@
 import Dexie from 'dexie';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from '../src/App';
 import i18n from '../src/core/i18n';
+import LoginPage from '../src/modules/auth/LoginPage';
+import { AuthProvider } from '../src/core/auth/AuthContext';
+import { DangerSignsStep } from '../src/modules/worker/components/DangerSignsStep';
+import { SyncCenterPanel } from '../src/modules/worker/components/SyncCenterPanel';
 import {
   SwasthSetuOfflineDB,
   UnsyncedDataError,
@@ -22,6 +26,11 @@ describe('M3 Worker Offline Core (T-040 to T-049)', () => {
     await wipeLocalPatientData(offlineDb, { confirmed: true });
     await offlineDb.facilities.clear();
     await offlineDb.villages.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it('T-041 upgrades Dexie schema from v1 fixture to v2 cleanly and preserves outbox priority order', async () => {
@@ -226,5 +235,118 @@ describe('M3 Worker Offline Core (T-040 to T-049)', () => {
     const orderedOutbox = await getOrderedPendingOutbox(offlineDb);
     const intakeEvt = orderedOutbox.find((e) => e.type === 'intake_submitted');
     expect(intakeEvt?.priority).toBe(0);
+  });
+
+  it('Check #3 renders only adult danger signs on adult pathway and only child danger signs on child pathway', () => {
+    const adultView = render(
+      <I18nextProvider i18n={i18n}>
+        <DangerSignsStep activePathways={['adult']} answers={{}} onAnswer={() => undefined} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByTestId('ds-row-chest_pain')).toBeInTheDocument();
+    expect(screen.getByTestId('ds-row-severe_breathing_difficulty')).toBeInTheDocument();
+    expect(screen.queryByTestId('ds-row-child_unable_to_drink_breastfeed')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ds-row-neonate_not_feeding')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ds-row-maternal_vaginal_bleeding')).not.toBeInTheDocument();
+    adultView.unmount();
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <DangerSignsStep activePathways={['child']} answers={{}} onAnswer={() => undefined} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByTestId('ds-row-child_unable_to_drink_breastfeed')).toBeInTheDocument();
+    expect(screen.getByTestId('ds-row-child_vomits_everything')).toBeInTheDocument();
+    expect(screen.queryByTestId('ds-row-chest_pain')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ds-row-neonate_not_feeding')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ds-row-maternal_vaginal_bleeding')).not.toBeInTheDocument();
+  });
+
+  it('Check #4 keeps outbox events "Waiting to send" while online without calling missing sync endpoint or showing error toasts', async () => {
+    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ status: 'ok', db: 'ok', asr_mode: 'mock' }), { status: 200 }),
+    );
+
+    await enqueueOutboxEvent(offlineDb, {
+      client_event_id: 'evt-honesty-1',
+      type: 'intake_submitted',
+      entity_id: 'ep-honesty-1',
+      priority: 0,
+      device_time: '2026-12-04T10:00:00Z',
+      payload: {},
+    });
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <SyncCenterPanel />
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+
+    const list = await screen.findByTestId('sync-outbox-list');
+    expect(list).toBeInTheDocument();
+    expect(screen.getByTestId('status-chip-pending')).toHaveTextContent('Waiting to send');
+    expect(screen.queryByTestId('status-chip-synced')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Send now/i }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(/activates in M4/i);
+    expect(screen.getByTestId('status-chip-pending')).toHaveTextContent('Waiting to send');
+    expect(screen.queryByTestId('status-chip-synced')).not.toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const remaining = await getOrderedPendingOutbox(offlineDb);
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0]?.status).toBe('pending');
+  });
+
+  it('Check #5 hides demo self-registration by default and enables it with Demo mode ribbon only when VITE_DEMO_MODE=true', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ status: 'ok', db: 'ok', asr_mode: 'mock' }), { status: 200 }),
+    );
+
+    // Default (VITE_DEMO_MODE unset / false): shortcut & ribbon MUST NOT render
+    const prodView = render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <AuthProvider initialUser={null}>
+            <LoginPage />
+          </AuthProvider>
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('health-ok')).toBeInTheDocument());
+    expect(screen.queryByTestId('demo-mode-ribbon')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('demo-worker-register-card')).not.toBeInTheDocument();
+    prodView.unmount();
+
+    // Enabled only when VITE_DEMO_MODE=true
+    vi.stubEnv('VITE_DEMO_MODE', 'true');
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <AuthProvider initialUser={null}>
+            <LoginPage />
+          </AuthProvider>
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('demo-mode-ribbon')).toBeInTheDocument());
+    expect(screen.getByTestId('demo-worker-register-card')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Worker name/i), { target: { value: 'Kavita Demo' } });
+    fireEvent.change(screen.getByLabelText(/Set 4–6 digit offline PIN/i), { target: { value: '4829' } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('demo-worker-register-submit'));
+      await Promise.resolve();
+    });
+
+    await waitFor(async () => {
+      const sess = await offlineDb.session.get('active');
+      expect(sess?.name).toBe('Kavita Demo');
+      expect(sess?.role).toBe('worker');
+    });
   });
 });

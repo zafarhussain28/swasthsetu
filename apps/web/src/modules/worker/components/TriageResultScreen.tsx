@@ -76,14 +76,17 @@ export function TriageResultScreen({
         </div>
       ) : null}
 
-      <section className="space-y-2 rounded-panel border border-line bg-surface p-4">
+      <section
+        className="space-y-2 rounded-panel border border-line bg-surface p-4"
+        data-fired-rule-ids={result.fired_rule_ids.join(',')}
+      >
         <h2 className="text-base font-bold text-ink">{t('worker:result.reasons_title')}</h2>
         {reasons.length === 0 ? (
           <p className="text-sm text-ink-soft">{t('worker:result.no_alert_reasons')}</p>
         ) : (
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink" data-testid="triage-reasons-list">
             {reasons.map((r) => (
-              <li key={`${r.rule_id}-${r.reason_key}`}>
+              <li key={`${r.rule_id}-${r.reason_key}`} data-rule-id={r.rule_id}>
                 {t(`triage:${r.reason_key}`, r.params as Record<string, string | number>)}
               </li>
             ))}

@@ -108,6 +108,11 @@ test('SC-01 offline worker PIN unlock, intake -> RED emergency screen, reload, G
 
   await page.getByRole('button', { name: /Submit/i }).click();
   await expect(page.getByTestId('triage-band-RED')).toBeVisible();
+  const firedAttr = await page
+    .locator('[data-fired-rule-ids]')
+    .getAttribute('data-fired-rule-ids');
+  expect(firedAttr).toContain('adult_hard_red_spo2_le_91');
+  expect(firedAttr).toContain('chest_pain');
   await page.getByTestId('open-emergency-btn').click();
 
   // Verify Emergency Screen content: 108/112, 24x7 emergency PHC, unavailable greyed CHC + stale chip, nearest PHC
@@ -137,6 +142,12 @@ test('SC-01 offline worker PIN unlock, intake -> RED emergency screen, reload, G
   await expect(page.getByTestId('open-sync-center-btn')).toBeVisible();
 
   await goOnline(context);
+  await page.getByTestId('open-sync-center-btn').click();
+  await expect(page.getByTestId('sync-outbox-list')).toBeVisible();
+  await expect(page.getByTestId('sync-outbox-list').getByTestId('status-chip-pending').first()).toHaveText(
+    'Waiting to send',
+  );
+  await expect(page.getByTestId('sync-outbox-list').getByTestId('status-chip-synced')).toHaveCount(0);
 });
 
 test('Keyboard-only manual emergency (no patient) & empty facility cache shows 108/112 only @offline', async ({
@@ -181,5 +192,12 @@ test('Keyboard-only manual emergency (no patient) & empty facility cache shows 1
   await expect(page.getByTestId('emergency-call-108')).toBeVisible();
   await expect(page.getByTestId('emergency-call-112')).toBeVisible();
 
+  await page.getByTestId('emergency-return-home-btn').click();
   await goOnline(context);
+  await page.getByTestId('open-sync-center-btn').click();
+  await expect(page.getByTestId('sync-outbox-list')).toBeVisible();
+  await expect(page.getByTestId('sync-outbox-list').getByTestId('status-chip-pending').first()).toHaveText(
+    'Waiting to send',
+  );
+  await expect(page.getByTestId('sync-outbox-list').getByTestId('status-chip-synced')).toHaveCount(0);
 });

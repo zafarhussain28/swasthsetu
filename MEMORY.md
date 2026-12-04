@@ -9,6 +9,7 @@ The agent **must read this before adding anything** and **update it** when it de
 - Languages: UI `en`, `hi`, `te`; audio `hi`, `te`, `unknown`. **Marathi dropped.**
 - Headline metric: care-completion rate. Secondary: time-to-appropriate-care, RED recall, drop-off, recovery rate, offline sync success.
 - Cost constraint: **₹0** — free tiers and open source only.
+- Repo path (after M3 push): `C:\dev\swasthsetu` (fresh clone from `https://github.com/zafarhussain28/swasthsetu`).
 
 ## 2. Decisions (ADR log)
 
@@ -54,6 +55,8 @@ The agent **must read this before adding anything** and **update it** when it de
 | D-38 | Policy layer returns `AccessScope` (`NONE`, `FULL_CLINICAL`, `SIMPLIFIED_PATIENT`, `CAREGIVER_LIMITED`, `SUMMARY_MIN`) with allow-list DTOs; wrong-relationship IDs return identical 404 to missing IDs; role blocks return 403 | Prevents IDOR enumeration and over-exposure |
 | D-39 | Switch API dev port from `8000` to `8100` (`apps/web/vite.config.ts`, `package.json`, `.env.example`, `AGENTS.md`, Playwright config note, docs) | Host port `8000` is occupied by `supoclip-backend` |
 | D-40 | Resolve 7 of 10 moderate/low `pnpm audit` findings via non-breaking upgrades (`vite@6.4.6`, `vitest@4.1.12`, `tsx@4.23.15`, `eslint@9.39.5`, `typescript-eslint@8.74.0`, `vite-plugin-pwa@1.3.0`); document remaining 3 moderate advisories (`glob`, `minimatch` via `workbox-build`, `i18next@23.16.8`) | Eliminates dev-server/test-runner issues without risky major upgrades |
+| D-41 | Local worker demo quick-setup shortcut in `LoginPage.tsx` gated strictly behind `VITE_DEMO_MODE=true` (defaults to `false` in production builds); real worker onboarding is roster CSV + invite code + OTP + device binding in M8 (`D-13` / `T-103`) and `T-123a` tracks removing/disabling the shortcut before final demo | Allows safe M3 offline testing when explicitly enabled without exposing self-registration in production |
+| D-42 | M4 ASR & sync stack uses FastAPI + PostgreSQL + local/Supabase private file storage + Cloudflare **Workers AI REST API** (`CF_ACCOUNT_ID` + Workers-AI-only `CF_API_TOKEN` read from `.env` per `docs/13`), with NO Cloudflare Worker, D1, or R2 required | Matches `docs/03`/`docs/13` architecture without unnecessary cloud lock-in |
 
 ## 3. Explicitly excluded (do not add)
 
@@ -103,10 +106,10 @@ Initial count: 10 findings (9 moderate, 1 low; 0 high/critical). After non-break
 
 ## 6. Current state (agent updates at the end of every working session)
 
-- Last completed task: T-049 (M3 Worker PWA core T-040..T-049 implemented and verified; M2 pushed to `origin/main`)
-- In progress: Stopping at `T-050 🛑` (Emergency screen plan awaits user approval)
+- Last completed task: T-053 (M3 Worker PWA Core & Emergency Screen accepted pending post-M3 checks; moved repo path to `C:\dev\swasthsetu` after push)
+- In progress: Stopping before M4 (`T-060`) — awaiting user `"Start M4"`
 - Blockers: _none_
-- Next up: Approve `T-050 🛑` Emergency screen plan -> implement `T-050..T-053`; confirm GitHub repo `https://github.com/zafarhussain28/swasthsetu` is Private; wait for clinician CSV before running `scripts/apply_clinician_decisions.mjs`
+- Next up: Wait for `"Start M4"`; M4 reads `CF_ACCOUNT_ID` & Workers-AI-only `CF_API_TOKEN` from local `.env` for Workers AI REST API (`docs/13`, no CF Worker/D1/R2); wait for clinician CSV before running `scripts/apply_clinician_decisions.mjs` (`T-037`)
 
 ## 7. Change log (newest last)
 
@@ -123,6 +126,7 @@ Initial count: 10 findings (9 moderate, 1 low; 0 high/critical). After non-break
 - 2026-11-29 GitHub push & M3 T-040..T-049: Committed M2 baseline (`9561e6c`), renamed `master -> main`, ran pre-push audit (`216` tracked files, `.agents/` tracked, `0` `.env`/secret matches, `0` files >10MB), pushed `main` cleanly to `https://github.com/zafarhussain28/swasthsetu`. Implemented `T-040..T-049`: `vite-plugin-pwa` manifest + precache (`38` entries, `1445.93 KiB`, update banner blocked mid-intake), synthetic seed bundle `data/facilities.seed.json` (`1` district, `3` blocks, `12` villages, `25` demo facilities incl. unavailable lab for recovery demo), Dexie v1->v2 migration + priority outbox (`0=RED,1=YELLOW,2=GREEN,3=other`) + wipe-on-logout guard, salted PBKDF2 offline PIN unlock (5-attempt lock, 7-day window), patient registration + dedupe + 3-language consent with TTS + recording decline gate, MediaRecorder audio capture + RMS noise check + IndexedDB Blobs, symptom icon grid + pathway danger-sign checklists, live-evaluating vitals form (`°C/°F`, not measured, verify banner), multi-step intake wizard with autosave & reload recovery, and Stage A `TriageResultScreen` (<1s). Installed dev-only `fake-indexeddb@6.2.8` (`0` new vulnerabilities). Verified: `pnpm lint`, `pnpm typecheck`, `pnpm check:i18n`, `pnpm test` (`15` shared + `11` web passed), `pnpm build` clean, `pnpm test:e2e -- --grep "@offline"` passed (`22.5s`), `pnpm audit --audit-level=high` exit 0 (`3` moderate). Stopped at `T-050 🛑`.
 - 2026-11-29 repo pushed to GitHub (`34dddf5860fb8bd8fbcd52779b3b022ad2006a75`, branch `main` on `https://github.com/zafarhussain28/swasthsetu`).
 - 2026-11-29 M3 Exit Gate passed. T-050..T-053 committed (`54040bc`) and pushed. EmergencyScreen (B1-B9: persistent red button, renders-before-save, 108/112 tiles, facility ranker docs/05§9, Q-12/Q-13 waiting instructions, non-PHI share, false-alarm cancel, deterministic outbox IDs), FacilityFinderPanel, SyncCenterPanel, WorkerHome full tab nav, worker-offline.spec.ts @offline E2E (SC-01). Dev upgrades: pytest==9.2.0, pytest-asyncio==1.5.0, setuptools==84.2.1. Clinician pack: 170 CSV rows (Q-12 waiting instructions, Q-13 snakebite restriction). Rules hash unchanged: f599c963f127c7702befaee29a8a2086a5051ac452a1be772dbb10fc916ab669. Gate: lint 0, typecheck 0, 32 tests passed, 173 golden scenarios TS/Python parity, i18n 8 namespaces, build 38 precached 1502 KiB, 0 high/critical audit, e2e @offline 3 passed.
+- 2026-12-04 M3 acceptance checks & repo move prep (`C:\dev\swasthsetu`): Confirmed zero `spo2 <= 90` drift (only `adult_hard_red_sbp_le_90`; `adult_hard_red_spo2_le_91` and `news2_ge_7` intact); added config-vs-engine parity tests (`engine.test.ts`, `test_triage_engine.py`), `data-fired-rule-ids`/`data-rule-id` DOM attributes (`TriageResultScreen.tsx`), adult/child checklist pathway isolation UI test (`workerOffline.test.tsx`), M3 sync-honesty check (`WorkerHome.tsx` + `workerOffline.test.tsx` + E2E), explicit Share preview non-PHI UI/payload test (`workerEmergency.test.tsx`), gated demo worker shortcut behind `VITE_DEMO_MODE=true` (default `false`; added `T-123a` to remove/disable before final demo build; D-41), clarified M4 Workers AI REST API scope (`D-42`, no CF Worker/D1/R2), and regenerated clinician review pack (`Q-01`–`Q-13`, portable CSV link, hash `f599c963...`, HTML/CSV verified). Full check: `typecheck` 0 errors, `eslint --max-warnings=0` 0 issues, `check:i18n` 8 namespaces, `shared` 16 passed, `web` 21 passed, `test:golden` 173 scenarios byte-exact parity, `ruff` clean, `mypy` 43 files clean, `pytest -q` 202 passed, `pytest -m golden` 2 passed, `vite build` clean (prod bundle `demo-worker-register-card: false`), `@offline` E2E 3 passed.
 
 ### Sanity sample: 15 hand-verified boundary scenarios (`data/scenarios/boundary_generated.json`)
 | ID | Pathway | Level | Urgency | NEWS2 | Fired Rule IDs | Verification Note |

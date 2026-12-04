@@ -32,6 +32,11 @@ interface AuthContextValue {
   login: (identifier: string, password: string) => Promise<UserSummary>;
   unlockWithPin: (pin: string) => Promise<VerifyPinResult>;
   setupOfflinePin: (pin: string) => Promise<void>;
+  activateDemoWorkerOfflineSession: (input: {
+    name: string;
+    pin: string;
+    langPref?: 'en' | 'hi' | 'te';
+  }) => Promise<UserSummary>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -97,6 +102,39 @@ export function AuthProvider({
     [user],
   );
 
+  // Gated strictly behind VITE_DEMO_MODE=true; real worker onboarding is roster + invite code + OTP in M8 (D-13).
+  const activateDemoWorkerOfflineSession = useCallback(
+    async ({
+      name,
+      pin,
+      langPref = 'en',
+    }: {
+      name: string;
+      pin: string;
+      langPref?: 'en' | 'hi' | 'te';
+    }) => {
+      if (import.meta.env.VITE_DEMO_MODE !== 'true') {
+        throw new Error('Demo worker self-registration is disabled outside demo mode.');
+      }
+      const cleanName = name.trim();
+      if (cleanName.length < 2) {
+        throw new Error('Worker name must be at least 2 characters.');
+      }
+      const demoUser: UserSummary = {
+        id: `demo-worker-${Date.now()}`,
+        role: 'worker',
+        name: cleanName,
+        lang_pref: langPref,
+        status: 'approved',
+      };
+      await saveOfflineWorkerSession(offlineDb, { user: demoUser, pin });
+      setUser(demoUser);
+      setOfflineUnlocked(true);
+      return demoUser;
+    },
+    [],
+  );
+
   const logout = useCallback(async () => {
     try {
       if (typeof navigator === 'undefined' || navigator.onLine) {
@@ -114,7 +152,17 @@ export function AuthProvider({
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, offlineUnlocked, login, unlockWithPin, setupOfflinePin, logout, refreshUser }}
+      value={{
+        user,
+        loading,
+        offlineUnlocked,
+        login,
+        unlockWithPin,
+        setupOfflinePin,
+        activateDemoWorkerOfflineSession,
+        logout,
+        refreshUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

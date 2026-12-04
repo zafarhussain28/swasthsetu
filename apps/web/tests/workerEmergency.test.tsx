@@ -223,4 +223,92 @@ describe('T-050..T-052 Emergency Screen, Facility Ranking & Deterministic Sync',
     expect(cancelEvt?.priority).toBe(0);
     expect(cancelEvt?.payload['flag_weekly_review']).toBe(true);
   });
+
+  it('B6 requires explicit Share preview before invoking OS share and strictly excludes PHI from payload', async () => {
+    const shareMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', {
+      value: shareMock,
+      configurable: true,
+      writable: true,
+    });
+
+    const phiPatient = {
+      client_patient_id: 'pat-secret-uuid-999',
+      server_id: null,
+      name: 'Lakshmi Narayana',
+      age_value: 35,
+      age_unit: 'years' as const,
+      sex: 'F' as const,
+      preferred_lang: 'en' as const,
+      village: 'Veliminedu',
+      phone: '9876543210',
+      phone_owner: 'self' as const,
+      shared_phone: false,
+      is_pregnant: false,
+      postpartum_weeks: null,
+      allergies: 'Penicillin',
+      consent_choice: 'agree' as const,
+      consent_recorded_at: '2026-12-04T10:00:00Z',
+      created_at: '2026-12-04T10:00:00Z',
+      updated_at: '2026-12-04T10:00:00Z',
+    };
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <EmergencyScreen
+            episodeId="ep-share-1"
+            patient={phiPatient}
+            triageResult={makeRedTriage()}
+            vitalsSnapshot={{
+              spo2: '89',
+              resp_rate: '26',
+              sbp: '88',
+              dbp: '60',
+              pulse: '115',
+              temp_value: '38.5',
+              temp_unit: 'C',
+              consciousness: 'alert',
+              on_supplemental_o2: false,
+              not_measured: {},
+            }}
+            villageName={phiPatient.village}
+            isManual={false}
+            onExit={() => undefined}
+          />
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+
+    // Step 1: clicking Share must open preview first — NEVER call navigator.share without confirmation
+    fireEvent.click(screen.getByTestId('emergency-share-btn'));
+    expect(shareMock).not.toHaveBeenCalled();
+
+    const previewEl = await screen.findByTestId('share-preview-text');
+    const preview = previewEl.textContent ?? '';
+    expect(preview).toContain('Veliminedu');
+    expect(preview).toContain('SpO2 89%');
+    expect(preview).toContain('88%');
+    // Strictly exclude all PHI fields
+    expect(preview).not.toContain('Lakshmi Narayana');
+    expect(preview).not.toContain('9876543210');
+    expect(preview).not.toContain('pat-secret-uuid-999');
+    expect(preview).not.toContain('Penicillin');
+
+    // Step 2: Confirm & share calls navigator.share with the exact previewed text and queues non-PHI audit event
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('confirm-share-btn'));
+      await Promise.resolve();
+    });
+
+    expect(shareMock).toHaveBeenCalledTimes(1);
+    expect(shareMock).toHaveBeenCalledWith(
+      expect.objectContaining({ text: preview }),
+    );
+    await waitFor(() => expect(screen.getByTestId('share-audit-done')).toBeInTheDocument());
+    const pending = await getOrderedPendingOutbox(offlineDb);
+    const shareEvt = pending.find((e) => e.type === 'emergency_location_shared');
+    expect(shareEvt?.payload['phi_excluded']).toBe(true);
+    expect(JSON.stringify(shareEvt?.payload ?? {})).not.toContain('9876543210');
+  });
 });
