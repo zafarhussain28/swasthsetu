@@ -108,3 +108,9 @@ def test_admin_summary_no_phi_and_mock_doctor_verification_audited() -> None:
         rule_ids = {r.rule_id for r in audit_rows}
         assert "policy.exceptions.deny" in rule_ids
         assert "policy.exceptions.admin" in rule_ids
+
+    # Admin resets demo data via demo-only endpoint
+    reset_res = a_client.post("/api/v1/admin/reset-demo", headers={"X-CSRF-Token": a_csrf})
+    assert reset_res.status_code == 200, reset_res.text
+    assert reset_res.json()["status"] == "reset"
+    assert a_client.get("/api/v1/admin/summary").json()["episodes_total"] == 0

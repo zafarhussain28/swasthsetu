@@ -57,6 +57,7 @@ def reset_demo_tables(db: Session) -> None:
         )
     )
     db.commit()
+    db.expunge_all()
 
 
 def seed_demo_data(db: Session, *, reset: bool = False) -> dict[str, str]:

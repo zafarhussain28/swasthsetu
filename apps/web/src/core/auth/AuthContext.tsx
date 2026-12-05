@@ -71,6 +71,13 @@ export function AuthProvider({
     if (initialUser === null) {
       void refreshUser();
     }
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'swasthsetu_session_role' && initialUser === null) {
+        void refreshUser();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, [initialUser, refreshUser]);
 
   const login = useCallback(async (identifier: string, password: string) => {
@@ -78,6 +85,21 @@ export function AuthProvider({
       method: 'POST',
       body: JSON.stringify({ identifier, password }),
     });
+    if (import.meta.env.VITE_DEMO_MODE === 'true' && res.user.role === 'worker') {
+      try {
+        const existing = await offlineDb.session.get('active');
+        if (!existing) {
+          await saveOfflineWorkerSession(offlineDb, { user: res.user, pin: '1234' });
+        }
+      } catch {
+        // Ignore IndexedDB error during login
+      }
+    }
+    try {
+      window.localStorage.setItem('swasthsetu_session_role', `${res.user.role}:${Date.now()}`);
+    } catch {
+      // Ignore storage error
+    }
     setUser(res.user);
     setOfflineUnlocked(false);
     return res.user;

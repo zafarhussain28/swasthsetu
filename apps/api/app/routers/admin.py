@@ -1,5 +1,6 @@
 """Admin aggregates and mock doctor verification endpoints (S6)."""
 
+import os
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
@@ -9,13 +10,16 @@ from sqlalchemy.orm import Session
 
 from app.auth.cookies import get_current_user, require_csrf
 from app.auth.passwords import hash_token
+from app.config import get_settings
 from app.db import get_db
+from app.errors import AppError
 from app.models.episodes import CareEpisode
 from app.models.identity import User
 from app.models.treatment import Task
 from app.policy.checks import can_review_exceptions, can_view_aggregates
 from app.policy.dependencies import enforce_and_audit, requires_policy
 from app.policy.loader import load_actor_context
+from app.seed_demo import seed_demo_data
 
 router = APIRouter(tags=["admin"])
 
@@ -130,3 +134,33 @@ def verify_doctor_mock(
         "rule_id": rule_id,
         "matched_name": matched_name,
     }
+
+
+@router.post(
+    "/admin/reset-demo",
+    dependencies=[Depends(require_csrf)],
+)
+@requires_policy("can_review_exceptions")
+def admin_reset_demo(
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, Any]:
+    """Reset synthetic demo data from the admin console (demo/development mode only)."""
+    actor = load_actor_context(db, user_id=current_user.id)
+    decision = can_review_exceptions(actor)
+    enforce_and_audit(
+        db,
+        decision=decision,
+        actor=actor,
+        action="admin:reset_demo",
+        object_type="demo_data",
+        object_id="reset",
+        ip_hash=_ip_hash(request),
+    )
+    settings = get_settings()
+    if os.getenv("DEMO_MODE") != "true" and settings.app_env != "development":
+        raise AppError("DEMO_ONLY", "errors.policy_denied", status_code=403)
+
+    seed_demo_data(db, reset=True)
+    return {"status": "reset", "prototype_label": "Prototype — demo reset"}

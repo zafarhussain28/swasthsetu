@@ -27,6 +27,10 @@ const MockVerifySchema = z.object({
   rule_id: z.string(),
   matched_name: z.string().nullable(),
 });
+const ResetDemoSchema = z.object({
+  status: z.string(),
+  prototype_label: z.string(),
+});
 
 type AdminSummary = z.infer<typeof AdminSummarySchema>;
 type MockVerifyResult = z.infer<typeof MockVerifySchema>;
@@ -38,6 +42,7 @@ export default function AdminHome() {
   const [regNumber, setRegNumber] = useState('TSMC-DEMO-2026');
   const [stateCouncil, setStateCouncil] = useState('TSMC');
   const [verifyResult, setVerifyResult] = useState<MockVerifyResult | null>(null);
+  const [resetDone, setResetDone] = useState(false);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -64,6 +69,14 @@ export default function AdminHome() {
     setVerifyResult(res);
   };
 
+  const handleResetDemo = async () => {
+    await apiRequest('/api/v1/admin/reset-demo', ResetDemoSchema, {
+      method: 'POST',
+    });
+    setResetDone(true);
+    await loadSummary();
+  };
+
   return (
     <div className="min-h-screen bg-paper">
       <Header roleLabel={t('common:roles.admin')} />
@@ -73,14 +86,31 @@ export default function AdminHome() {
             <h1 className="text-xl font-bold text-ink">{t('admin:console.title')}</h1>
             <p className="text-sm text-ink-soft">{t('admin:console.no_phi_notice')}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="min-h-[44px] rounded-input border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink"
-          >
-            {t('common:actions.logout')}
-          </button>
+          <div className="flex items-center gap-3">
+            {import.meta.env.VITE_DEMO_MODE === 'true' ? (
+              <button
+                type="button"
+                data-testid="admin-reset-demo-btn"
+                onClick={() => void handleResetDemo()}
+                className="min-h-[44px] text-sm font-semibold text-brand underline"
+              >
+                {t('admin:console.reset_demo_link')}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="min-h-[44px] rounded-input border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink"
+            >
+              {t('common:actions.logout')}
+            </button>
+          </div>
         </div>
+        {resetDone ? (
+          <p role="status" className="text-sm font-semibold text-triage-green">
+            {t('admin:console.reset_demo_done')}
+          </p>
+        ) : null}
 
         {summary ? (
           <section

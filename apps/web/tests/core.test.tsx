@@ -48,7 +48,7 @@ describe('M1 Core Web Foundation', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('error-state')).toHaveTextContent('permission');
+      expect(screen.getByTestId('error-state')).toHaveTextContent('Incognito');
     });
   });
 

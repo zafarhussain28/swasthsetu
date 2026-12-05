@@ -85,6 +85,7 @@ export function SyncCenterPanel({ onChanged }: { onChanged?: () => Promise<void>
         <h2 className="text-lg font-bold text-ink">{t('worker:sync.title')}</h2>
         <button
           type="button"
+          data-testid="sync-send-now-btn"
           disabled={syncing}
           onClick={() => void handleSyncNow()}
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-input bg-brand px-3 py-1.5 text-sm font-semibold text-brand-ink disabled:opacity-50"

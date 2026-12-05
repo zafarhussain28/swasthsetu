@@ -23,8 +23,10 @@ export function RequireRole({
   if (!allowed.includes(user.role)) {
     return (
       <ErrorState
-        title={t('common:states.error_title')}
-        message={t('errors:policy_denied')}
+        title={t('errors:session_collision_title')}
+        message={t('errors:session_collision_body', {
+          role: t(`common:roles.${user.role}`),
+        })}
       />
     );
   }

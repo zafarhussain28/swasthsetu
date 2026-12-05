@@ -4,5 +4,7 @@
   "not_found": "The requested item could not be found.",
   "invalid_credentials": "Incorrect email/phone or password.",
   "account_locked": "Too many failed attempts. Please wait or verify with OTP.",
-  "network": "Unable to reach the server. Check your connection and try again."
+  "network": "Unable to reach the server. Check your connection and try again.",
+  "session_collision_title": "Session replaced in another tab",
+  "session_collision_body": "This browser is now signed in as {{role}}. Open an Incognito/private window or a second browser to keep Worker, Doctor, Patient, or Admin signed in at the same time."
 }

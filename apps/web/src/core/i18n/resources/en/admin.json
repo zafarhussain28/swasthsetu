@@ -10,6 +10,8 @@
     "reg_number": "Registration number",
     "state_council": "State council",
     "verify_btn": "Verify against mock registry",
-    "decision_label": "Decision: {{decision}} · Rule: {{rule}}"
+    "decision_label": "Decision: {{decision}} · Rule: {{rule}}",
+    "reset_demo_link": "Reset demo data",
+    "reset_demo_done": "Demo data reset to starting state (Sunita Devi, unavailable lab, worker PIN: 1234)."
   }
 }

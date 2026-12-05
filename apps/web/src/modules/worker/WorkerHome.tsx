@@ -119,20 +119,20 @@ type VisitStage =
   | { kind: 'consent_declined'; patient: OfflinePatientRecord }
   | { kind: 'wizard'; patient: OfflinePatientRecord; draft: IntakeDraftRecord }
   | {
-      kind: 'result';
-      patient: OfflinePatientRecord;
-      result: OfflineTriageResultRecord;
-      vitalsSnapshot: VitalsDraftState | null;
-    }
+    kind: 'result';
+    patient: OfflinePatientRecord;
+    result: OfflineTriageResultRecord;
+    vitalsSnapshot: VitalsDraftState | null;
+  }
   | {
-      kind: 'emergency';
-      episodeId: string;
-      patient: OfflinePatientRecord | null;
-      result: OfflineTriageResultRecord | null;
-      vitalsSnapshot: VitalsDraftState | null;
-      villageName: string | null;
-      isManual: boolean;
-    };
+    kind: 'emergency';
+    episodeId: string;
+    patient: OfflinePatientRecord | null;
+    result: OfflineTriageResultRecord | null;
+    vitalsSnapshot: VitalsDraftState | null;
+    villageName: string | null;
+    isManual: boolean;
+  };
 
 export default function WorkerHome() {
   const { t } = useTranslation(['common', 'worker']);
@@ -267,14 +267,16 @@ export default function WorkerHome() {
   };
 
   useEffect(() => {
-    if (!user || offlineUnlocked) return;
+    if (!user) return;
     const tryPush = async () => {
       if (typeof navigator !== 'undefined' && !navigator.onLine) return;
       const outcome = await pushPendingOutboxOnce(offlineDb);
       if (outcome.synced > 0) {
         await refreshLocalState();
       }
-      await loadOnlineWorkerData();
+      if (!offlineUnlocked) {
+        await loadOnlineWorkerData();
+      }
     };
     void tryPush();
     const onOnline = () => void tryPush();
@@ -922,9 +924,8 @@ export default function WorkerHome() {
                   setSubView('tab');
                   setTab(id);
                 }}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold ${
-                  active ? 'text-brand' : 'text-ink-soft'
-                }`}
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold ${active ? 'text-brand' : 'text-ink-soft'
+                  }`}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 <span>{t(`common:nav.${id}`)}</span>
