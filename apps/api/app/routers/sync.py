@@ -416,7 +416,7 @@ def _apply_single_event(
                 status=(
                     EpisodeStatus.EMERGENCY_TRANSFER.value
                     if level == TriageLevel.RED
-                    else EpisodeStatus.TRIAGED.value
+                    else EpisodeStatus.AWAITING_REVIEW.value
                 ),
                 pathway=pathway,
                 current_level=level,

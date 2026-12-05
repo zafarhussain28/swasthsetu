@@ -2,6 +2,29 @@
   "queue": {
     "title": "Doctor priority queue",
     "prescription": "Prescription",
-    "transcript_label": "Machine transcript — may contain errors"
+    "transcript_label": "Machine transcript — may contain errors",
+    "polling_note": "Auto-refreshing every 5 s (Prototype)",
+    "refresh": "Refresh",
+    "red_banner": "URGENT: {{count}} RED emergency case(s) waiting for immediate review!",
+    "empty": "No active cases in your queue yet.",
+    "open_case": "Open case",
+    "claimed_you": "Claimed by you",
+    "claimed_other": "Claimed by another doctor",
+    "unclaimed": "Unclaimed",
+    "back_to_queue": "Back to queue"
+  },
+  "case": {
+    "claim_btn": "Claim case",
+    "claiming": "Claiming...",
+    "claim_conflict": "This case is already claimed by another doctor.",
+    "vitals_title": "Latest vitals",
+    "danger_signs_title": "Danger signs & symptoms",
+    "reasons_title": "Triage reasons (your language)",
+    "no_danger_signs": "No positive danger signs recorded.",
+    "transcript_prototype_note": "Prototype sample transcript (live ASR deferred):",
+    "sample_transcript": "Patient reports difficulty breathing and chest discomfort since morning.",
+    "allergies": "Allergies",
+    "pregnant": "Pregnant",
+    "none": "None reported"
   }
 }

@@ -18,7 +18,7 @@ from app.auth.cookies import get_current_user
 from app.auth.passwords import hash_token
 from app.db import get_db
 from app.errors import AppError
-from app.models.episodes import CareEpisode, TriageResult, Vitals
+from app.models.episodes import CareEpisode, Intake, TriageResult, Vitals
 from app.models.governance import Policy
 from app.models.identity import User
 from app.models.patients import AccessGrant, Patient
@@ -209,20 +209,36 @@ def get_episode_detail(
     if ep is None:
         raise AppError("NOT_FOUND", "errors.not_found", status_code=404)
     patient = db.execute(select(Patient).where(Patient.id == ep.patient_id)).scalar_one()
-    latest_vitals = db.execute(
-        select(Vitals).where(Vitals.episode_id == ep.id).order_by(Vitals.reading_no.desc()).limit(1)
-    ).scalar_one_or_none()
-    latest_triage = db.execute(
-        select(TriageResult)
-        .where(TriageResult.episode_id == ep.id)
-        .order_by(TriageResult.created_at.desc())
+    latest_intake = db.execute(
+        select(Intake)
+        .where(Intake.episode_id == ep.id)
+        .order_by(Intake.created_at.desc())
         .limit(1)
     ).scalar_one_or_none()
+    all_vitals = (
+        db.execute(
+            select(Vitals).where(Vitals.episode_id == ep.id).order_by(Vitals.reading_no.desc())
+        )
+        .scalars()
+        .all()
+    )
+    latest_vitals = all_vitals[0] if all_vitals else None
+    all_triage = (
+        db.execute(
+            select(TriageResult)
+            .where(TriageResult.episode_id == ep.id)
+            .order_by(TriageResult.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+    latest_triage = all_triage[0] if all_triage else None
     db.commit()
 
     payload: dict[str, Any] = {
         "episode_id": str(ep.id),
         "patient_id": str(ep.patient_id),
+        "patient_name": patient.name,
         "short_code": patient.short_code,
         "age_summary": f"{patient.age_years or 0}y",
         "sex": patient.sex,
@@ -234,6 +250,7 @@ def get_episode_detail(
         "is_emergency": ep.is_emergency,
         "assigned_doctor_id": str(ep.assigned_doctor_id) if ep.assigned_doctor_id else None,
         "claimed_by": str(ep.claimed_by) if ep.claimed_by else None,
+        "claim_expires_at": ep.claim_expires_at.isoformat() if ep.claim_expires_at else None,
         "allergies": patient.allergies,
         "is_pregnant": patient.is_pregnant,
         "fired_rules": list(latest_triage.fired_rules) if latest_triage else [],
@@ -242,17 +259,64 @@ def get_episode_detail(
                 "spo2": latest_vitals.spo2,
                 "pulse": latest_vitals.pulse,
                 "sbp": latest_vitals.sbp,
+                "dbp": latest_vitals.dbp,
+                "temp_c": latest_vitals.temp_c,
                 "resp_rate": latest_vitals.resp_rate,
+                "consciousness": (
+                    str(
+                        latest_vitals.consciousness.value
+                        if hasattr(latest_vitals.consciousness, "value")
+                        else latest_vitals.consciousness
+                    )
+                    if latest_vitals.consciousness
+                    else None
+                ),
             }
             if latest_vitals
             else {}
         ),
-        "vitals": [],
-        "symptoms": [],
-        "danger_signs": {},
+        "vitals": [
+            {
+                "id": str(v.id),
+                "reading_no": v.reading_no,
+                "spo2": v.spo2,
+                "pulse": v.pulse,
+                "sbp": v.sbp,
+                "dbp": v.dbp,
+                "temp_c": v.temp_c,
+                "resp_rate": v.resp_rate,
+                "consciousness": (
+                    str(
+                        v.consciousness.value
+                        if hasattr(v.consciousness, "value")
+                        else v.consciousness
+                    )
+                    if v.consciousness
+                    else None
+                ),
+                "on_supplemental_o2": v.on_supplemental_o2,
+                "not_measured": v.not_measured,
+                "taken_at": v.taken_at.isoformat(),
+            }
+            for v in all_vitals
+        ],
+        "symptoms": list(latest_intake.symptoms) if latest_intake else [],
+        "danger_signs": dict(latest_intake.danger_signs) if latest_intake else {},
+        "free_text": latest_intake.free_text if latest_intake else None,
         "audio_clips": [],
         "transcripts": [],
-        "triage_results": [],
+        "triage_results": [
+            {
+                "id": str(tr.id),
+                "stage": tr.stage,
+                "level": str(tr.level.value if hasattr(tr.level, "value") else tr.level),
+                "news2_score": tr.news2_score,
+                "fired_rules": list(tr.fired_rules),
+                "reasons": list(tr.reasons.get("items", [])),
+                "created_at": tr.created_at.isoformat(),
+            }
+            for tr in all_triage
+        ],
         "prescriptions": [],
         "tasks": [],
         "messages": [],
