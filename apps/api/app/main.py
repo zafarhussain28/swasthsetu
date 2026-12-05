@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request, Response
 
 from app.config import get_settings
 from app.errors import configure_logging, log_event, register_exception_handlers
-from app.routers import auth, core_access, doctor, health, sync
+from app.routers import auth, care, core_access, doctor, health, sync
 
 settings = get_settings()
 configure_logging(settings.log_level)
@@ -47,6 +47,7 @@ def create_app() -> FastAPI:
     application.include_router(auth.router, prefix="/api/v1")
     application.include_router(core_access.router, prefix="/api/v1")
     application.include_router(doctor.router, prefix="/api/v1")
+    application.include_router(care.router, prefix="/api/v1")
     application.include_router(sync.router, prefix="/api/v1")
     return application
 

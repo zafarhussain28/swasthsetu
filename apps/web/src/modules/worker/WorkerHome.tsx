@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
+import { apiRequest } from '../../core/api/client';
 import { useAuth } from '../../core/auth/AuthContext';
 import { SwUpdateBanner } from '../../core/pwa/SwUpdateBanner';
 import { FormField, Header, SafetyBanner, StatusChip } from '../../core/ui';
@@ -47,6 +49,35 @@ import type {
 
 type WorkerTab = 'home' | 'patients' | 'tasks' | 'inbox' | 'me';
 type WorkerSubView = 'tab' | 'facilities' | 'sync';
+
+const ServerInboxItemSchema = z.object({
+  id: z.string(),
+  episode_id: z.string(),
+  patient_name: z.string(),
+  short_code: z.string(),
+  rendered_en: z.string(),
+  rendered_hi: z.string(),
+  rendered_te: z.string(),
+  rx_body_text: z.string().nullable().optional(),
+  rx_sha256: z.string().nullable().optional(),
+  read_at: z.string().nullable(),
+  created_at: z.string(),
+});
+const ServerInboxSchema = z.object({ items: z.array(ServerInboxItemSchema) });
+const ServerAckSchema = z.object({ id: z.string(), read_at: z.string() });
+const ServerPatientsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      sex: z.enum(['F', 'M', 'O']),
+      age_years: z.number().nullable().optional(),
+      preferred_lang: z.enum(['en', 'hi', 'te']).optional(),
+      shared_phone: z.boolean().optional(),
+    }),
+  ),
+});
+type ServerInboxItem = z.infer<typeof ServerInboxItemSchema>;
 type VisitStage =
   | { kind: 'idle' }
   | { kind: 'pick_or_register' }
@@ -78,6 +109,7 @@ export default function WorkerHome() {
   const [patients, setPatients] = useState<OfflinePatientRecord[]>([]);
   const [tasks, setTasks] = useState<OfflineTaskRecord[]>([]);
   const [messages, setMessages] = useState<OfflineMessageRecord[]>([]);
+  const [serverInbox, setServerInbox] = useState<ServerInboxItem[]>([]);
   const [outboxSummary, setOutboxSummary] = useState<OutboxSummary>({
     pendingCount: 0,
     redPendingCount: 0,
@@ -121,7 +153,52 @@ export default function WorkerHome() {
     void hydrate();
   }, [refreshLocalState]);
 
-  // S1: When online and logged in against the real API, push pending outbox events automatically.
+  // S1/S4: When online and logged in against the real API, push pending outbox & load inbox/patients.
+  const loadOnlineWorkerData = useCallback(async () => {
+    if (!user || offlineUnlocked) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    try {
+      const ptsRes = await apiRequest('/api/v1/patients', ServerPatientsSchema);
+      const now = new Date().toISOString();
+      let added = false;
+      for (const sp of ptsRes.items) {
+        const exists = await offlineDb.patients.get(sp.id);
+        if (!exists) {
+          await offlineDb.patients.put({
+            client_patient_id: sp.id,
+            server_id: sp.id,
+            name: sp.name,
+            sex: sp.sex,
+            age_value: sp.age_years ?? 30,
+            age_unit: 'years',
+            village: 'Veliminedu',
+            phone: '',
+            phone_owner: 'self',
+            shared_phone: sp.shared_phone ?? false,
+            preferred_lang: sp.preferred_lang ?? 'en',
+            allergies: '',
+            is_pregnant: false,
+            postpartum_weeks: null,
+            consent_choice: 'agree',
+            consent_recorded_at: now,
+            created_at: now,
+            updated_at: now,
+          });
+          added = true;
+        }
+      }
+      if (added) await refreshLocalState();
+    } catch {
+      // Offline or unauthenticated
+    }
+    try {
+      const inboxRes = await apiRequest('/api/v1/worker/inbox', ServerInboxSchema);
+      setServerInbox(inboxRes.items);
+    } catch {
+      // Offline or unauthenticated
+    }
+  }, [user, offlineUnlocked, refreshLocalState]);
+
   useEffect(() => {
     if (!user || offlineUnlocked) return;
     const tryPush = async () => {
@@ -130,12 +207,22 @@ export default function WorkerHome() {
       if (outcome.synced > 0) {
         await refreshLocalState();
       }
+      await loadOnlineWorkerData();
     };
     void tryPush();
     const onOnline = () => void tryPush();
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);
-  }, [user, offlineUnlocked, refreshLocalState]);
+  }, [user, offlineUnlocked, refreshLocalState, loadOnlineWorkerData]);
+
+  const handleAckInboxMessage = async (msgId: string) => {
+    const res = await apiRequest(`/api/v1/messages/${msgId}/ack`, ServerAckSchema, {
+      method: 'POST',
+    });
+    setServerInbox((prev) =>
+      prev.map((m) => (m.id === msgId ? { ...m, read_at: res.read_at } : m)),
+    );
+  };
 
   const openManualOrActiveEmergency = () => {
     // B1 + B2: Open EmergencyScreen immediately in-memory from ANY screen, even with no patient!
@@ -560,10 +647,43 @@ export default function WorkerHome() {
         {visit.kind === 'idle' && subView === 'tab' && tab === 'inbox' ? (
           <section className="space-y-3 rounded-panel border border-line bg-surface p-4" data-testid="worker-inbox-tab">
             <h2 className="text-lg font-bold text-ink">{t('common:nav.inbox')}</h2>
-            {messages.length === 0 ? (
+            {serverInbox.length === 0 && messages.length === 0 ? (
               <p className="text-sm text-ink-soft">{t('common:states.empty_hint')}</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className="space-y-3">
+                {serverInbox.map((m) => (
+                  <li
+                    key={m.id}
+                    data-testid={`inbox-msg-${m.id}`}
+                    className="space-y-2 rounded-input border border-line bg-paper p-3 text-sm"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-ink">
+                        {m.patient_name} ({m.short_code})
+                      </span>
+                      {m.read_at ? (
+                        <span
+                          data-testid={`told-confirmed-${m.id}`}
+                          className="rounded-chip bg-triage-green-bg px-2.5 py-0.5 text-xs font-bold text-triage-green"
+                        >
+                          {t('worker:tasks.confirmed_told')}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void handleAckInboxMessage(m.id)}
+                          data-testid={`mark-told-patient-btn-${m.id}`}
+                          className="min-h-[44px] rounded-input bg-brand px-3 py-1.5 text-xs font-bold text-brand-ink"
+                        >
+                          {t('worker:tasks.told_patient')}
+                        </button>
+                      )}
+                    </div>
+                    <pre className="whitespace-pre-wrap text-xs text-ink">{m.rendered_en}</pre>
+                    <pre className="whitespace-pre-wrap text-xs text-ink-soft">{m.rendered_hi}</pre>
+                    <pre className="whitespace-pre-wrap text-xs text-ink-soft">{m.rendered_te}</pre>
+                  </li>
+                ))}
                 {messages.map((m) => (
                   <li key={m.id} className="rounded-input border border-line bg-paper p-3 text-sm">
                     <p>{m.body_en}</p>

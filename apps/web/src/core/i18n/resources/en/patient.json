@@ -1,6 +1,11 @@
 {
   "next_step": {
     "title": "My next step",
-    "ask_help": "Ask ASHA for help"
+    "ask_help": "Ask ASHA for help",
+    "progress": "Progress: {{done}} of {{total}} step(s) done",
+    "rx_title": "Doctor's prescription (verbatim)",
+    "tasks_title": "Your care steps",
+    "empty": "No active care plan yet. Your health worker will update you after review.",
+    "help_requested": "Help request noted for your ASHA worker (Prototype)."
   }
 }

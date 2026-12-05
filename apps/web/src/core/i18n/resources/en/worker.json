@@ -176,7 +176,9 @@
     "finish_btn": "Done — Return home"
   },
   "tasks": {
-    "mark_done": "Mark done"
+    "mark_done": "Mark done",
+    "told_patient": "Told patient",
+    "confirmed_told": "Told patient confirmed"
   },
   "facilities": {
     "title": "Facility finder",
