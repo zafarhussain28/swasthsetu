@@ -1,4 +1,4 @@
-"""Seed script skeleton for synthetic SwasthSetu demo data (T-006)."""
+"""Synthetic demo seed & reset script (T-006 / S1)."""
 
 import argparse
 import sys
@@ -8,16 +8,17 @@ API_DIR = Path(__file__).resolve().parents[1] / "apps" / "api"
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
-from app.db import check_db_health  # noqa: E402
+from app.db import SessionLocal, check_db_health  # noqa: E402
+from app.seed_demo import DEMO_ACCOUNTS, seed_demo_data  # noqa: E402
 
 
 def main() -> int:
-    """Run synthetic seed or demo reset."""
+    """Run synthetic seed or demo reset and print demo credentials."""
     parser = argparse.ArgumentParser(description="SwasthSetu synthetic demo seed utility")
     parser.add_argument(
         "--reset-demo",
         action="store_true",
-        help="Reset and re-seed demo tables (implemented incrementally in M1-M7)",
+        help="Truncate demo tables and re-seed clean synthetic demo data",
     )
     args = parser.parse_args()
 
@@ -25,10 +26,14 @@ def main() -> int:
         print("[seed] PostgreSQL is unreachable. Start Docker Postgres first.", file=sys.stderr)
         return 1
 
-    if args.reset_demo:
-        print("[seed] Reset-demo skeleton connected to PostgreSQL (no domain tables yet in M0).")
-    else:
-        print("[seed] Seed skeleton connected to PostgreSQL.")
+    with SessionLocal() as db:
+        ids = seed_demo_data(db, reset=args.reset_demo)
+
+    mode = "Reset & seeded" if args.reset_demo else "Seeded"
+    print(f"[seed] {mode} SwasthSetu demo data (prototype / synthetic only):")
+    for role, (email, pwd, name) in DEMO_ACCOUNTS.items():
+        print(f"  - {role:7s} | {email} | {pwd} | ({name})")
+    print(f"[seed] PHC={ids['phc_id']} Village={ids['village_id']}")
     return 0
 
 

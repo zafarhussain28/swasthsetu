@@ -20,7 +20,7 @@
     "offline": "Offline",
     "syncing": "Syncing",
     "pending": "Waiting to send",
-    "synced": "Synced",
+    "synced": "Sent",
     "needs_review": "Needs review"
   },
   "actions": {

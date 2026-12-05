@@ -34,6 +34,7 @@ import { linkPatientToManualEmergency } from './offline/emergencyHelpers';
 import { seedOfflineBundleIfEmpty } from './offline/facilities';
 import { createInitialIntakeDraft } from './offline/intakeHelpers';
 import { recordPatientConsentOffline } from './offline/patients';
+import { pushPendingOutboxOnce } from './offline/syncClient';
 import type {
   ConsentChoice,
   IntakeDraftRecord,
@@ -70,7 +71,7 @@ type VisitStage =
 
 export default function WorkerHome() {
   const { t } = useTranslation(['common', 'worker']);
-  const { user, setupOfflinePin, logout } = useAuth();
+  const { user, offlineUnlocked, setupOfflinePin, logout } = useAuth();
   const [tab, setTab] = useState<WorkerTab>('home');
   const [subView, setSubView] = useState<WorkerSubView>('tab');
   const [visit, setVisit] = useState<VisitStage>({ kind: 'idle' });
@@ -119,6 +120,22 @@ export default function WorkerHome() {
     };
     void hydrate();
   }, [refreshLocalState]);
+
+  // S1: When online and logged in against the real API, push pending outbox events automatically.
+  useEffect(() => {
+    if (!user || offlineUnlocked) return;
+    const tryPush = async () => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+      const outcome = await pushPendingOutboxOnce(offlineDb);
+      if (outcome.synced > 0) {
+        await refreshLocalState();
+      }
+    };
+    void tryPush();
+    const onOnline = () => void tryPush();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [user, offlineUnlocked, refreshLocalState]);
 
   const openManualOrActiveEmergency = () => {
     // B1 + B2: Open EmergencyScreen immediately in-memory from ANY screen, even with no patient!

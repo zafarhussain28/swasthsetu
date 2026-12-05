@@ -262,11 +262,21 @@ describe('M3 Worker Offline Core (T-040 to T-049)', () => {
     expect(screen.queryByTestId('ds-row-maternal_vaginal_bleeding')).not.toBeInTheDocument();
   });
 
-  it('Check #4 keeps outbox events "Waiting to send" while online without calling missing sync endpoint or showing error toasts', async () => {
+  it('S1 keeps outbox events "Waiting to send" until server /sync/push acknowledges, then marks "Sent"', async () => {
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify({ status: 'ok', db: 'ok', asr_mode: 'mock' }), { status: 200 }),
-    );
+    // First simulate server unreachable/503 -> must remain Waiting to send
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('unavailable', { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            server_time: '2026-12-05T15:30:00Z',
+            results: [{ client_event_id: 'evt-honesty-1', status: 'applied', sync_seq: 1 }],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
 
     await enqueueOutboxEvent(offlineDb, {
       client_event_id: 'evt-honesty-1',
@@ -290,16 +300,23 @@ describe('M3 Worker Offline Core (T-040 to T-049)', () => {
     expect(screen.getByTestId('status-chip-pending')).toHaveTextContent('Waiting to send');
     expect(screen.queryByTestId('status-chip-synced')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Send now/i }));
-
-    expect(screen.getByRole('status')).toHaveTextContent(/activates in M4/i);
+    // First click: server returns 503 -> stays Waiting to send
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Send now/i }));
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/queued/i));
     expect(screen.getByTestId('status-chip-pending')).toHaveTextContent('Waiting to send');
     expect(screen.queryByTestId('status-chip-synced')).not.toBeInTheDocument();
-    expect(fetchSpy).not.toHaveBeenCalled();
 
-    const remaining = await getOrderedPendingOutbox(offlineDb);
-    expect(remaining).toHaveLength(1);
-    expect(remaining[0]?.status).toBe('pending');
+    // Second click: server acknowledges applied -> becomes Sent
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Send now/i }));
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.getByTestId('status-chip-synced')).toHaveTextContent('Sent'));
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect((await getOrderedPendingOutbox(offlineDb)).length).toBe(0);
   });
 
   it('Check #5 hides demo self-registration by default and enables it with Demo mode ribbon only when VITE_DEMO_MODE=true', async () => {

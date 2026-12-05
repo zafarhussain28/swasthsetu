@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { StatusChip } from '../../../core/ui';
 import {
   clearSyncedAudioClips,
-  getOrderedPendingOutbox,
   getOutboxSummary,
   getStorageStatus,
   offlineDb,
   type StorageStatus,
 } from '../offline/db';
+import { pushPendingOutboxOnce } from '../offline/syncClient';
 import type { OutboxEventRecord } from '../offline/types';
 
 export function SyncCenterPanel({ onChanged }: { onChanged?: () => Promise<void> }) {
@@ -23,14 +23,20 @@ export function SyncCenterPanel({ onChanged }: { onChanged?: () => Promise<void>
     quotaWarning: false,
   });
   const [notice, setNotice] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   const loadSync = useCallback(async () => {
-    const [ordered, summary, st] = await Promise.all([
-      getOrderedPendingOutbox(offlineDb),
+    const [allEvents, summary, st] = await Promise.all([
+      offlineDb.outbox.toArray(),
       getOutboxSummary(offlineDb),
       getStorageStatus(),
     ]);
-    setEvents(ordered);
+    allEvents.sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'pending' ? -1 : 1;
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      return a.device_time.localeCompare(b.device_time);
+    });
+    setEvents(allEvents);
     setLastSync(summary.lastSyncAt);
     setStorage(st);
   }, []);
@@ -46,12 +52,28 @@ export function SyncCenterPanel({ onChanged }: { onChanged?: () => Promise<void>
     if (onChanged) await onChanged();
   };
 
-  const handleRetryNotice = () => {
-    setNotice(
-      typeof navigator !== 'undefined' && !navigator.onLine
-        ? t('worker:sync.offline_retry_wait')
-        : t('worker:sync.server_sync_m4_note'),
-    );
+  const handleSyncNow = async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setNotice(t('worker:sync.offline_retry_wait'));
+      return;
+    }
+    setSyncing(true);
+    try {
+      const outcome = await pushPendingOutboxOnce(offlineDb);
+      await loadSync();
+      if (onChanged) await onChanged();
+      if (outcome.skipped === 'auth_required') {
+        setNotice(t('worker:sync.auth_needed'));
+      } else if (outcome.skipped === 'network') {
+        setNotice(t('worker:sync.network_retry_wait'));
+      } else if (outcome.skipped === 'empty') {
+        setNotice(t('worker:sync.empty'));
+      } else {
+        setNotice(t('worker:sync.synced_count', { count: outcome.synced }));
+      }
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const priorityLabel = (p: number) =>
@@ -63,8 +85,9 @@ export function SyncCenterPanel({ onChanged }: { onChanged?: () => Promise<void>
         <h2 className="text-lg font-bold text-ink">{t('worker:sync.title')}</h2>
         <button
           type="button"
-          onClick={handleRetryNotice}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-input bg-brand px-3 py-1.5 text-sm font-semibold text-brand-ink"
+          disabled={syncing}
+          onClick={() => void handleSyncNow()}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-input bg-brand px-3 py-1.5 text-sm font-semibold text-brand-ink disabled:opacity-50"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           <span>{t('worker:sync.send_now')}</span>
@@ -131,7 +154,7 @@ export function SyncCenterPanel({ onChanged }: { onChanged?: () => Promise<void>
                     {priorityLabel(evt.priority)} · {evt.device_time}
                   </div>
                 </div>
-                <StatusChip status="pending" />
+                <StatusChip status={evt.status === 'synced' ? 'synced' : 'pending'} />
               </li>
             ))}
           </ul>

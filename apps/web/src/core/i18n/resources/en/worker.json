@@ -194,7 +194,10 @@
     "cleared_audio_count": "Removed {{count}} already-synced audio clip(s).",
     "offline_retry_wait": "Device is offline — events stay queued by priority and retry when online.",
     "server_sync_m4_note": "Outbox queue is ready in priority order; server push endpoint activates in M4.",
-    "queue_heading": "Pending events ({{count}})",
+    "synced_count": "Sent {{count}} event(s) to server.",
+    "auth_needed": "Sign in online once to sync queued events to the server.",
+    "network_retry_wait": "Server unreachable — events stay queued by priority and will retry.",
+    "queue_heading": "Outbox events ({{count}})",
     "empty": "All local events are synced.",
     "wipe_confirm_msg": "Unsent data is still waiting to sync. Signing out and clearing local data will erase it.",
     "wipe_confirm_btn": "Erase & sign out"
