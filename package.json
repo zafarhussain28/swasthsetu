@@ -21,6 +21,7 @@
     "check:contract": "node scripts/check_contract_drift.mjs",
     "check:i18n": "node scripts/check_i18n.mjs",
     "report:review": "node scripts/report_review.mjs",
-    "reset-demo": "node scripts/run_py.mjs scripts/seed.py --reset-demo"
+    "reset-demo": "node scripts/run_py.mjs scripts/seed.py --reset-demo",
+    "demo": "node scripts/demo.mjs"
   }
 }
