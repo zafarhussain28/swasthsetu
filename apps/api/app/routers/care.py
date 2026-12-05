@@ -1,7 +1,8 @@
-"""Worker inbox, message acknowledgement, and patient next-step endpoints (S4)."""
+"""Worker inbox, message ack, patient next-step, and S5 recovery endpoints (S4/S5)."""
 
+import math
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
@@ -13,11 +14,18 @@ from app.auth.passwords import hash_token
 from app.db import get_db
 from app.episodes.service import record_data_event
 from app.errors import AppError
+from app.models.enums import TaskStatus, TaskType
 from app.models.episodes import CareEpisode
 from app.models.identity import User
-from app.models.patients import Patient
-from app.models.treatment import Message, PrescriptionVersion, Task
-from app.policy.checks import can_ack_message, can_list_patients, can_view_own_status
+from app.models.patients import Patient, Village
+from app.models.treatment import Facility, Message, PrescriptionVersion, RecoveryAttempt, Task
+from app.policy.checks import (
+    can_ack_message,
+    can_list_patients,
+    can_update_task,
+    can_view_facilities,
+    can_view_own_status,
+)
 from app.policy.dependencies import enforce_and_audit, requires_policy
 from app.policy.loader import load_actor_context, load_episode_context
 
@@ -252,3 +260,315 @@ def list_patient_episodes(
 
     db.commit()
     return {"items": items}
+
+
+def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(2 * r * math.asin(math.sqrt(a)), 1)
+
+
+@router.get("/facilities")
+@requires_policy("can_view_facilities")
+def list_facilities(
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, Any]:
+    """List public/non-PHI facility directory entries."""
+    actor = load_actor_context(db, user_id=current_user.id)
+    decision = can_view_facilities(actor)
+    enforce_and_audit(
+        db,
+        decision=decision,
+        actor=actor,
+        action="facilities:list",
+        object_type="facility",
+        object_id="list",
+        ip_hash=_ip_hash(request),
+    )
+    rows = (
+        db.execute(select(Facility).order_by(Facility.available.desc(), Facility.name.asc()))
+        .scalars()
+        .all()
+    )
+    db.commit()
+    return {
+        "items": [
+            {
+                "id": str(f.id),
+                "name": f.name,
+                "type": f.type,
+                "lat": f.lat,
+                "lng": f.lng,
+                "phone": f.phone,
+                "available": f.available,
+                "unavailable_reason": f.unavailable_reason,
+                "capabilities": list(f.capabilities),
+                "tests_offered": list(f.tests_offered),
+            }
+            for f in rows
+        ]
+    }
+
+
+@router.post(
+    "/tasks/{task_id}/recover",
+    dependencies=[Depends(require_csrf)],
+)
+@requires_policy("can_update_task")
+def recover_unavailable_facility_task(
+    task_id: uuid.UUID,
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, Any]:
+    """Propose next nearest eligible facility for a test task and log RecoveryAttempt."""
+    actor = load_actor_context(db, user_id=current_user.id)
+    tk = db.execute(select(Task).where(Task.id == task_id)).scalar_one_or_none()
+    ep_ctx = (
+        load_episode_context(db, episode_id=tk.episode_id, actor=actor) if tk is not None else None
+    )
+    decision = can_update_task(actor, ep_ctx)
+    enforce_and_audit(
+        db,
+        decision=decision,
+        actor=actor,
+        action="task:recover",
+        object_type="task",
+        object_id=str(task_id),
+        ip_hash=_ip_hash(request),
+    )
+    if tk is None:
+        raise AppError("NOT_FOUND", "errors.not_found", status_code=404)
+
+    ep = db.execute(select(CareEpisode).where(CareEpisode.id == tk.episode_id)).scalar_one()
+    pt = db.execute(select(Patient).where(Patient.id == ep.patient_id)).scalar_one()
+    village = db.execute(select(Village).where(Village.id == pt.village_id)).scalar_one_or_none()
+    ref_lat = village.lat if village else 17.2602
+    ref_lng = village.lng if village else 79.119
+
+    candidates = db.execute(select(Facility).where(Facility.available.is_(True))).scalars().all()
+    eligible = [
+        f
+        for f in candidates
+        if f.id != tk.facility_id
+        and ("lab_diagnostics" in f.capabilities or f.type == "lab")
+    ]
+    if not eligible:
+        raise AppError("NO_ELIGIBLE_FACILITY", "errors.not_found", status_code=404)
+
+    eligible.sort(key=lambda f: _haversine_km(ref_lat, ref_lng, f.lat, f.lng))
+    best = eligible[0]
+    dist_km = _haversine_km(ref_lat, ref_lng, best.lat, best.lng)
+    orig_id = tk.facility_id
+
+    attempt = RecoveryAttempt(
+        task_id=tk.id,
+        original_facility_id=orig_id,
+        tried_facility_ids=[best.id],
+        outcome="proposed_alternative",
+    )
+    db.add(attempt)
+    db.flush()
+
+    tk.facility_id = best.id
+    tk.status = TaskStatus.IN_PROGRESS.value
+    tk.evidence = {
+        **tk.evidence,
+        "recovered_facility_name": best.name,
+        "recovered_distance_km": dist_km,
+    }
+
+    now = datetime.now(UTC)
+    record_data_event(
+        db,
+        episode_id=ep.id,
+        event_type="recovery_proposed",
+        actor_id=actor.user_id,
+        payload={
+            "task_id": str(tk.id),
+            "original_facility_id": str(orig_id) if orig_id else None,
+            "proposed_facility_id": str(best.id),
+            "proposed_facility_name": best.name,
+            "distance_km": dist_km,
+        },
+        client_event_id=uuid.uuid4(),
+        now_fn=lambda: now,
+    )
+    db.commit()
+    return {
+        "task_id": str(tk.id),
+        "attempt_id": str(attempt.id),
+        "original_facility_id": str(orig_id) if orig_id else None,
+        "proposed_facility": {
+            "id": str(best.id),
+            "name": best.name,
+            "type": best.type,
+            "phone": best.phone,
+            "distance_km": dist_km,
+        },
+    }
+
+
+@router.post(
+    "/tasks/{task_id}/complete",
+    dependencies=[Depends(require_csrf)],
+)
+@requires_policy("can_update_task")
+def complete_task(
+    task_id: uuid.UUID,
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, Any]:
+    """Mark a care-plan task done by its authorized patient or assigned worker."""
+    actor = load_actor_context(db, user_id=current_user.id)
+    tk = db.execute(select(Task).where(Task.id == task_id)).scalar_one_or_none()
+    ep_ctx = (
+        load_episode_context(db, episode_id=tk.episode_id, actor=actor) if tk is not None else None
+    )
+    decision = can_update_task(actor, ep_ctx)
+    enforce_and_audit(
+        db,
+        decision=decision,
+        actor=actor,
+        action="task:complete",
+        object_type="task",
+        object_id=str(task_id),
+        ip_hash=_ip_hash(request),
+    )
+    if tk is None:
+        raise AppError("NOT_FOUND", "errors.not_found", status_code=404)
+
+    now = datetime.now(UTC)
+    tk.status = TaskStatus.DONE.value
+    tk.verify_status = "worker_verified" if actor.role == "worker" else "patient_reported"
+    record_data_event(
+        db,
+        episode_id=tk.episode_id,
+        event_type="task_completed",
+        actor_id=actor.user_id,
+        payload={"task_id": str(tk.id), "verify_status": tk.verify_status},
+        client_event_id=uuid.uuid5(uuid.NAMESPACE_URL, f"task-done:{tk.id}"),
+        now_fn=lambda: now,
+    )
+    db.commit()
+    return {"id": str(tk.id), "status": tk.status, "verify_status": tk.verify_status}
+
+
+@router.get("/worker/tasks")
+@requires_policy("can_list_patients")
+def list_worker_tasks(
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, Any]:
+    """List server tasks & active episodes for patients assigned to this worker."""
+    actor = load_actor_context(db, user_id=current_user.id)
+    decision = can_list_patients(actor)
+    enforce_and_audit(
+        db,
+        decision=decision,
+        actor=actor,
+        action="worker:tasks",
+        object_type="task",
+        object_id="list",
+        ip_hash=_ip_hash(request),
+    )
+    rows = db.execute(
+        select(Task, CareEpisode, Patient)
+        .join(CareEpisode, CareEpisode.id == Task.episode_id)
+        .join(Patient, Patient.id == CareEpisode.patient_id)
+        .where(Patient.assigned_worker_id == actor.user_id)
+        .order_by(Task.created_at.desc())
+    ).all()
+    ep_rows = db.execute(
+        select(CareEpisode, Patient)
+        .join(Patient, Patient.id == CareEpisode.patient_id)
+        .where(Patient.assigned_worker_id == actor.user_id)
+        .order_by(CareEpisode.created_at.desc())
+    ).all()
+    db.commit()
+    return {
+        "tasks": [
+            {
+                "id": str(tk.id),
+                "episode_id": str(ep.id),
+                "patient_name": pt.name,
+                "type": tk.type,
+                "status": tk.status,
+                "owner_role": tk.owner_role,
+                "evidence": tk.evidence,
+                "due_at": tk.due_at.isoformat() if tk.due_at else None,
+            }
+            for tk, ep, pt in rows
+        ],
+        "episodes": [
+            {"episode_id": str(ep.id), "patient_name": pt.name, "status": ep.status}
+            for ep, pt in ep_rows
+        ],
+    }
+
+
+@router.post(
+    "/episodes/{episode_id}/simulate-missed-followup",
+    dependencies=[Depends(require_csrf)],
+)
+@requires_policy("can_update_task")
+def simulate_missed_followup(
+    episode_id: uuid.UUID,
+    request: Request,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, Any]:
+    """Prototype demo control: simulate an overdue follow-up creating a worker visit task."""
+    actor = load_actor_context(db, user_id=current_user.id)
+    ep_ctx = load_episode_context(db, episode_id=episode_id, actor=actor)
+    decision = can_update_task(actor, ep_ctx)
+    enforce_and_audit(
+        db,
+        decision=decision,
+        actor=actor,
+        action="episode:simulate_missed_followup",
+        object_type="care_episode",
+        object_id=str(episode_id),
+        ip_hash=_ip_hash(request),
+    )
+    ep = db.execute(select(CareEpisode).where(CareEpisode.id == episode_id)).scalar_one()
+    pt = db.execute(select(Patient).where(Patient.id == ep.patient_id)).scalar_one()
+    now = datetime.now(UTC)
+    visit_task = Task(
+        episode_id=ep.id,
+        type=TaskType.VISIT_PATIENT.value,
+        owner_role="worker",
+        owner_user_id=pt.assigned_worker_id,
+        due_at=now + timedelta(hours=24),
+        status=TaskStatus.OPEN.value,
+        evidence={"reason": "missed_followup_prototype_sim", "patient_name": pt.name},
+        created_by="rule:overdue_followup_sim",
+    )
+    db.add(visit_task)
+    db.flush()
+    record_data_event(
+        db,
+        episode_id=ep.id,
+        event_type="overdue_followup_simulated",
+        actor_id=actor.user_id,
+        payload={"task_id": str(visit_task.id), "prototype": True},
+        client_event_id=uuid.uuid4(),
+        now_fn=lambda: now,
+    )
+    db.commit()
+    return {
+        "task": {
+            "id": str(visit_task.id),
+            "episode_id": str(ep.id),
+            "patient_name": pt.name,
+            "type": visit_task.type,
+            "status": visit_task.status,
+        }
+    }

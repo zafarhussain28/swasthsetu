@@ -178,7 +178,11 @@
   "tasks": {
     "mark_done": "पूर्ण चिह्नित करें",
     "told_patient": "मरीज़ को बता दिया",
-    "confirmed_told": "मरीज़ को सूचित किया गया"
+    "confirmed_told": "मरीज़ को सूचित किया गया",
+    "simulate_missed_followup": "प्रोटोटाइप: छूटा हुआ फॉलो-अप सिमुलेट करें",
+    "missed_followup_created": "{{name}} के लिए फॉलो-अप विज़िट कार्य बनाया गया।",
+    "server_tasks_title": "फॉलो-अप व देखभाल कार्य (सर्वर)",
+    "server_episodes_title": "सक्रिय मरीज़ प्रकरण"
   },
   "facilities": {
     "title": "स्वास्थ्य केंद्र खोजें",

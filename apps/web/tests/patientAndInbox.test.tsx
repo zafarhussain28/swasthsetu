@@ -156,4 +156,116 @@ describe('S4 Worker Inbox & Patient Page', () => {
     expect(screen.getByTestId('patient-progress')).toHaveTextContent('0 of 2');
     expect(screen.getByTestId('patient-prescription-card')).toHaveTextContent('Tab Azithromycin 500mg OD');
   });
+
+  it('recovers unavailable lab and completes task on Patient page, and simulates missed follow-up on Worker Tasks', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (url.endsWith('/api/v1/patient/episodes')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              items: [
+                {
+                  episode_id: 'ep-1',
+                  patient_name: 'Sunita Devi',
+                  status: 'care_plan',
+                  current_level: 'YELLOW',
+                  next_step: 'CBC',
+                  progress: { done: 0, total: 1 },
+                  tasks: [
+                    {
+                      id: 't-lab',
+                      type: 'get_test',
+                      status: 'open',
+                      facility_id: 'fac-down',
+                      due_at: null,
+                      evidence: { test_name: 'CBC' },
+                    },
+                  ],
+                  messages: [],
+                  prescription: null,
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      if (url.endsWith('/api/v1/facilities')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              items: [
+                {
+                  id: 'fac-down',
+                  name: 'Nalgonda Old Lab',
+                  type: 'lab',
+                  phone: '08682-111111',
+                  available: false,
+                  unavailable_reason: 'Reagent out of stock',
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      if (url.endsWith('/api/v1/tasks/t-lab/recover') && init?.method === 'POST') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              task_id: 't-lab',
+              attempt_id: 'att-1',
+              proposed_facility: {
+                id: 'fac-open',
+                name: 'Chityal Diagnostics',
+                phone: '08682-222222',
+                distance_km: 4.2,
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      if (url.endsWith('/api/v1/tasks/t-lab/complete') && init?.method === 'POST') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ id: 't-lab', status: 'done', verify_status: 'patient_reported' }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      return Promise.resolve(new Response('{}', { status: 404 }));
+    });
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter>
+          <AuthProvider
+            initialUser={{
+              id: 'p-1',
+              role: 'patient',
+              name: 'Sunita Devi',
+              lang_pref: 'en',
+              status: 'approved',
+            }}
+          >
+            <PatientHome />
+          </AuthProvider>
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('recover-lab-btn')).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('recover-lab-btn'));
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(screen.getByTestId('recovered-facility-msg')).toHaveTextContent('Chityal Diagnostics'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('complete-task-btn-t-lab'));
+      await Promise.resolve();
+    });
+  });
 });

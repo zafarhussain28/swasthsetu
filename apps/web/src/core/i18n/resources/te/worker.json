@@ -178,7 +178,11 @@
   "tasks": {
     "mark_done": "పూర్తయిందిగా గుర్తించు",
     "told_patient": "రోగికి చెప్పాను",
-    "confirmed_told": "రోగికి తెలియజేయబడింది"
+    "confirmed_told": "రోగికి తెలియజేయబడింది",
+    "simulate_missed_followup": "ప్రోటోటైప్: తప్పిన ఫాలో-అప్ అనుకరించండి",
+    "missed_followup_created": "{{name}} కోసం ఫాలో-అప్ సందర్శన పని సృష్టించబడింది.",
+    "server_tasks_title": "ఫాలో-అప్ & సంరక్షణ పనులు (సర్వర్)",
+    "server_episodes_title": "యాక్టివ్ రోగి ఎపిసోడ్‌లు"
   },
   "facilities": {
     "title": "ఆసుపత్రులు & కేంద్రాలు",

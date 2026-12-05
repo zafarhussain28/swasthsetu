@@ -1,4 +1,4 @@
-import { CheckCircle2, HelpCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, HelpCircle, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -21,6 +21,7 @@ const PatientEpisodeSchema = z.object({
       id: z.string(),
       type: z.string(),
       status: z.string(),
+      facility_id: z.string().nullable().optional(),
       due_at: z.string().nullable(),
       evidence: z.record(z.string(), z.unknown()),
     }),
@@ -47,12 +48,44 @@ const PatientEpisodesResponseSchema = z.object({
   items: z.array(PatientEpisodeSchema),
 });
 
+const FacilityItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  type: z.string(),
+  phone: z.string(),
+  available: z.boolean(),
+  unavailable_reason: z.string().nullable().optional(),
+});
+const FacilitiesResponseSchema = z.object({
+  items: z.array(FacilityItemSchema),
+});
+const RecoverResponseSchema = z.object({
+  task_id: z.string(),
+  attempt_id: z.string(),
+  proposed_facility: z.object({
+    id: z.string(),
+    name: z.string(),
+    phone: z.string(),
+    distance_km: z.number(),
+  }),
+});
+const CompleteTaskResponseSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  verify_status: z.string(),
+});
+
 type PatientEpisode = z.infer<typeof PatientEpisodeSchema>;
+type FacilityItem = z.infer<typeof FacilityItemSchema>;
 
 export default function PatientHome() {
   const { t, i18n } = useTranslation(['common', 'patient', 'triage']);
   const { logout } = useAuth();
   const [episodes, setEpisodes] = useState<PatientEpisode[]>([]);
+  const [facilities, setFacilities] = useState<Record<string, FacilityItem>>({});
+  const [recoveredMap, setRecoveredMap] = useState<
+    Record<string, { name: string; phone: string; distance: number }>
+  >({});
   const [helpSent, setHelpSent] = useState(false);
 
   const loadEpisodes = useCallback(async () => {
@@ -62,7 +95,39 @@ export default function PatientHome() {
     } catch {
       // Offline / unauthenticated fallback stays empty cleanly
     }
+    try {
+      const facRes = await apiRequest('/api/v1/facilities', FacilitiesResponseSchema);
+      const map: Record<string, FacilityItem> = {};
+      for (const f of facRes.items) {
+        map[f.id] = f;
+      }
+      setFacilities(map);
+    } catch {
+      // Optional facility enrichment
+    }
   }, []);
+
+  const handleRecoverTask = async (taskId: string) => {
+    const res = await apiRequest(`/api/v1/tasks/${taskId}/recover`, RecoverResponseSchema, {
+      method: 'POST',
+    });
+    setRecoveredMap((prev) => ({
+      ...prev,
+      [taskId]: {
+        name: res.proposed_facility.name,
+        phone: res.proposed_facility.phone,
+        distance: res.proposed_facility.distance_km,
+      },
+    }));
+    await loadEpisodes();
+  };
+
+  const handleCompleteTask = async (taskId: string) => {
+    await apiRequest(`/api/v1/tasks/${taskId}/complete`, CompleteTaskResponseSchema, {
+      method: 'POST',
+    });
+    await loadEpisodes();
+  };
 
   useEffect(() => {
     void loadEpisodes();
@@ -157,22 +222,82 @@ export default function PatientHome() {
                       {t('patient:next_step.tasks_title')}
                     </h2>
                     <ul className="space-y-2">
-                      {ep.tasks.map((tk) => (
-                        <li
-                          key={tk.id}
-                          className="flex items-center justify-between rounded-input border border-line bg-paper p-3 text-sm"
-                        >
-                          <span className="font-medium text-ink">
-                            {typeof tk.evidence['test_name'] === 'string'
-                              ? tk.evidence['test_name']
-                              : tk.type}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-soft">
-                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            {tk.status}
-                          </span>
-                        </li>
-                      ))}
+                      {ep.tasks.map((tk) => {
+                        const fac = tk.facility_id ? facilities[tk.facility_id] : undefined;
+                        const recovered = recoveredMap[tk.id];
+                        return (
+                          <li
+                            key={tk.id}
+                            data-testid={`patient-task-${tk.id}`}
+                            className="space-y-2 rounded-input border border-line bg-paper p-3 text-sm"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <div className="font-medium text-ink">
+                                  {typeof tk.evidence['test_name'] === 'string'
+                                    ? tk.evidence['test_name']
+                                    : tk.type}
+                                </div>
+                                {fac ? (
+                                  <div className="text-xs text-ink-soft">
+                                    {fac.name} · {fac.phone}
+                                  </div>
+                                ) : null}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-soft">
+                                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {tk.status}
+                                </span>
+                                {tk.status !== 'done' ? (
+                                  <button
+                                    type="button"
+                                    data-testid={`complete-task-btn-${tk.id}`}
+                                    onClick={() => void handleCompleteTask(tk.id)}
+                                    className="min-h-[36px] rounded-input bg-brand px-3 py-1 text-xs font-bold text-brand-ink"
+                                  >
+                                    {t('patient:next_step.mark_done')}
+                                  </button>
+                                ) : null}
+                              </div>
+                            </div>
+
+                            {fac && !fac.available ? (
+                              <div className="space-y-2 rounded-input border border-triage-yellow bg-triage-yellow-bg p-2.5 text-xs">
+                                <div className="flex items-center gap-1.5 font-bold text-triage-yellow">
+                                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                                  <span>
+                                    {t('patient:next_step.unavailable_lab')}
+                                    {fac.unavailable_reason ? ` — ${fac.unavailable_reason}` : ''}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  data-testid="recover-lab-btn"
+                                  onClick={() => void handleRecoverTask(tk.id)}
+                                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-input bg-brand px-3 py-1.5 text-xs font-bold text-brand-ink"
+                                >
+                                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{t('patient:next_step.recover_btn')}</span>
+                                </button>
+                              </div>
+                            ) : null}
+
+                            {recovered ? (
+                              <div
+                                data-testid="recovered-facility-msg"
+                                className="rounded-input border border-triage-green bg-surface p-2 text-xs font-semibold text-triage-green"
+                              >
+                                {t('patient:next_step.recovered_msg', {
+                                  name: recovered.name,
+                                  distance: recovered.distance,
+                                  phone: recovered.phone,
+                                })}
+                              </div>
+                            ) : null}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 ) : null}

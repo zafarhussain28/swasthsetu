@@ -77,7 +77,41 @@ const ServerPatientsSchema = z.object({
     }),
   ),
 });
+const ServerWorkerTaskSchema = z.object({
+  id: z.string(),
+  episode_id: z.string(),
+  patient_name: z.string(),
+  type: z.string(),
+  status: z.string(),
+  owner_role: z.string(),
+  due_at: z.string().nullable(),
+});
+const ServerWorkerEpisodeSchema = z.object({
+  episode_id: z.string(),
+  patient_name: z.string(),
+  status: z.string(),
+});
+const ServerWorkerTasksSchema = z.object({
+  tasks: z.array(ServerWorkerTaskSchema),
+  episodes: z.array(ServerWorkerEpisodeSchema),
+});
+const SimulateFollowupSchema = z.object({
+  task: z.object({
+    id: z.string(),
+    episode_id: z.string(),
+    patient_name: z.string(),
+    type: z.string(),
+    status: z.string(),
+  }),
+});
+const CompleteServerTaskSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  verify_status: z.string(),
+});
 type ServerInboxItem = z.infer<typeof ServerInboxItemSchema>;
+type ServerWorkerTask = z.infer<typeof ServerWorkerTaskSchema>;
+type ServerWorkerEpisode = z.infer<typeof ServerWorkerEpisodeSchema>;
 type VisitStage =
   | { kind: 'idle' }
   | { kind: 'pick_or_register' }
@@ -110,6 +144,9 @@ export default function WorkerHome() {
   const [tasks, setTasks] = useState<OfflineTaskRecord[]>([]);
   const [messages, setMessages] = useState<OfflineMessageRecord[]>([]);
   const [serverInbox, setServerInbox] = useState<ServerInboxItem[]>([]);
+  const [serverTasks, setServerTasks] = useState<ServerWorkerTask[]>([]);
+  const [serverEpisodes, setServerEpisodes] = useState<ServerWorkerEpisode[]>([]);
+  const [simFollowupNotice, setSimFollowupNotice] = useState<string | null>(null);
   const [outboxSummary, setOutboxSummary] = useState<OutboxSummary>({
     pendingCount: 0,
     redPendingCount: 0,
@@ -197,7 +234,37 @@ export default function WorkerHome() {
     } catch {
       // Offline or unauthenticated
     }
+    try {
+      const wtRes = await apiRequest('/api/v1/worker/tasks', ServerWorkerTasksSchema);
+      setServerTasks(wtRes.tasks);
+      setServerEpisodes(wtRes.episodes);
+    } catch {
+      // Offline or unauthenticated
+    }
   }, [user, offlineUnlocked, refreshLocalState]);
+
+  const handleSimulateMissedFollowup = async (episodeId: string) => {
+    const res = await apiRequest(
+      `/api/v1/episodes/${episodeId}/simulate-missed-followup`,
+      SimulateFollowupSchema,
+      { method: 'POST' },
+    );
+    setSimFollowupNotice(
+      t('worker:tasks.missed_followup_created', { name: res.task.patient_name }),
+    );
+    const wtRes = await apiRequest('/api/v1/worker/tasks', ServerWorkerTasksSchema);
+    setServerTasks(wtRes.tasks);
+    setServerEpisodes(wtRes.episodes);
+  };
+
+  const handleCompleteServerTask = async (taskId: string) => {
+    await apiRequest(`/api/v1/tasks/${taskId}/complete`, CompleteServerTaskSchema, {
+      method: 'POST',
+    });
+    const wtRes = await apiRequest('/api/v1/worker/tasks', ServerWorkerTasksSchema);
+    setServerTasks(wtRes.tasks);
+    setServerEpisodes(wtRes.episodes);
+  };
 
   useEffect(() => {
     if (!user || offlineUnlocked) return;
@@ -612,9 +679,76 @@ export default function WorkerHome() {
         {visit.kind === 'idle' && subView === 'tab' && tab === 'tasks' ? (
           <section className="space-y-3 rounded-panel border border-line bg-surface p-4" data-testid="worker-tasks-tab">
             <h2 className="text-lg font-bold text-ink">{t('common:nav.tasks')}</h2>
-            {tasks.length === 0 ? (
+            {simFollowupNotice ? (
+              <p role="status" className="text-sm font-semibold text-triage-green">
+                {simFollowupNotice}
+              </p>
+            ) : null}
+            {serverEpisodes.length > 0 ? (
+              <div className="space-y-2 rounded-input border border-line bg-paper p-3">
+                <div className="text-xs font-bold uppercase tracking-wide text-ink-soft">
+                  {t('worker:tasks.server_episodes_title')}
+                </div>
+                {serverEpisodes.map((ep) => (
+                  <div
+                    key={ep.episode_id}
+                    className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                  >
+                    <span className="font-semibold text-ink">
+                      {ep.patient_name} · {ep.status}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="simulate-missed-followup-btn"
+                      onClick={() => void handleSimulateMissedFollowup(ep.episode_id)}
+                      className="min-h-[40px] rounded-input border border-triage-yellow bg-triage-yellow-bg px-3 py-1.5 text-xs font-bold text-triage-yellow"
+                    >
+                      {t('worker:tasks.simulate_missed_followup')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {serverTasks.length > 0 ? (
+              <div className="space-y-2">
+                <div className="text-xs font-bold uppercase tracking-wide text-ink-soft">
+                  {t('worker:tasks.server_tasks_title')}
+                </div>
+                <ul className="space-y-2">
+                  {serverTasks.map((tk) => (
+                    <li
+                      key={tk.id}
+                      data-testid={`server-worker-task-${tk.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-input border border-line bg-paper p-3 text-sm"
+                    >
+                      <div>
+                        <div className="font-semibold text-ink">
+                          {tk.patient_name} · {tk.type}
+                        </div>
+                        <div className="text-xs text-ink-soft">
+                          {tk.owner_role} · {tk.status}
+                        </div>
+                      </div>
+                      {tk.status !== 'done' ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleCompleteServerTask(tk.id)}
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-input bg-brand px-3 py-1.5 text-xs font-semibold text-brand-ink"
+                        >
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                          <span>{t('worker:tasks.mark_done')}</span>
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {tasks.length === 0 && serverTasks.length === 0 ? (
               <p className="text-sm text-ink-soft">{t('common:states.empty_hint')}</p>
-            ) : (
+            ) : tasks.length > 0 ? (
               <ul className="space-y-2">
                 {tasks.map((task) => (
                   <li
@@ -640,7 +774,7 @@ export default function WorkerHome() {
                   </li>
                 ))}
               </ul>
-            )}
+            ) : null}
           </section>
         ) : null}
 

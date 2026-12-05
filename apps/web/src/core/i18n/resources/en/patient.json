@@ -6,6 +6,11 @@
     "rx_title": "Doctor's prescription (verbatim)",
     "tasks_title": "Your care steps",
     "empty": "No active care plan yet. Your health worker will update you after review.",
-    "help_requested": "Help request noted for your ASHA worker (Prototype)."
+    "help_requested": "Help request noted for your ASHA worker (Prototype).",
+    "unavailable_lab": "Preferred lab unavailable",
+    "recover_btn": "Recover — find nearest open lab",
+    "recovered_msg": "Rerouted to {{name}} ({{distance}} km) · Phone: {{phone}}",
+    "mark_done": "Mark done",
+    "done_label": "Done"
   }
 }

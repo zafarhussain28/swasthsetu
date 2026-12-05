@@ -178,7 +178,11 @@
   "tasks": {
     "mark_done": "Mark done",
     "told_patient": "Told patient",
-    "confirmed_told": "Told patient confirmed"
+    "confirmed_told": "Told patient confirmed",
+    "simulate_missed_followup": "Prototype: Simulate missed follow-up",
+    "missed_followup_created": "Follow-up visit task created for {{name}}.",
+    "server_tasks_title": "Follow-up & care tasks (server)",
+    "server_episodes_title": "Active patient episodes"
   },
   "facilities": {
     "title": "Facility finder",
