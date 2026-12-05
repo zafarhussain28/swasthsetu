@@ -1,6 +1,15 @@
 {
   "console": {
     "title": "Admin exceptions & analytics",
-    "no_phi_notice": "Aggregated data only — individual patient records are never visible here."
+    "no_phi_notice": "Aggregated data only — individual patient records are never visible here.",
+    "summary_title": "Care-completion & triage summary",
+    "completion_rate": "Care-completion rate",
+    "tasks_progress": "{{done}} of {{total}} task(s) completed",
+    "episodes_total": "Total episodes: {{count}}",
+    "verify_title": "Doctor registration verification (Mock)",
+    "reg_number": "Registration number",
+    "state_council": "State council",
+    "verify_btn": "Verify against mock registry",
+    "decision_label": "Decision: {{decision}} · Rule: {{rule}}"
   }
 }
