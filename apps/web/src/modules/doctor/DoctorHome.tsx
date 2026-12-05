@@ -88,6 +88,35 @@ const EpisodeDetailSchema = z.object({
       }),
     )
     .optional(),
+  prescriptions: z
+    .array(
+      z.object({
+        id: z.string(),
+        version_no: z.number(),
+        body_text: z.string(),
+        sha256: z.string(),
+        footer_snapshot: z.record(z.string(), z.string()),
+        created_at: z.string(),
+      }),
+    )
+    .optional(),
+});
+
+const PrescriptionSubmitResponseSchema = z.object({
+  prescription: z.object({
+    id: z.string(),
+    version_no: z.number(),
+    body_text: z.string(),
+    sha256: z.string(),
+    footer_snapshot: z.record(z.string(), z.string()),
+    created_at: z.string(),
+  }),
+  episode_status: z.string(),
+  messages: z.object({
+    rendered_en: z.string(),
+    rendered_hi: z.string(),
+    rendered_te: z.string(),
+  }),
 });
 
 const EpisodeResponseSchema = z.object({
@@ -120,6 +149,15 @@ export default function DoctorHome() {
   const [selectedCase, setSelectedCase] = useState<EpisodeDetail | null>(null);
   const [claiming, setClaiming] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
+  const [rxBody, setRxBody] = useState('');
+  const [rxTest, setRxTest] = useState('');
+  const [rxFollowUp, setRxFollowUp] = useState('');
+  const [rxSubmitting, setRxSubmitting] = useState(false);
+  const [rxMessages, setRxMessages] = useState<{
+    rendered_en: string;
+    rendered_hi: string;
+    rendered_te: string;
+  } | null>(null);
 
   const loadQueue = useCallback(async () => {
     try {
@@ -143,8 +181,39 @@ export default function DoctorHome() {
 
   const openCase = async (episodeId: string) => {
     setClaimError(null);
+    setRxMessages(null);
     const res = await apiRequest(`/api/v1/episodes/${episodeId}`, EpisodeResponseSchema);
     setSelectedCase(res.episode);
+  };
+
+  const handleSubmitRx = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCase || rxBody.trim().length < 3) return;
+    setRxSubmitting(true);
+    try {
+      const res = await apiRequest(
+        `/api/v1/episodes/${selectedCase.episode_id}/prescriptions`,
+        PrescriptionSubmitResponseSchema,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            body_text: rxBody,
+            test_name: rxTest || null,
+            follow_up_date: rxFollowUp || null,
+          }),
+        },
+      );
+      setSelectedCase({
+        ...selectedCase,
+        status: res.episode_status,
+        prescriptions: [res.prescription, ...(selectedCase.prescriptions ?? [])],
+      });
+      setRxMessages(res.messages);
+      setRxBody('');
+      await loadQueue();
+    } finally {
+      setRxSubmitting(false);
+    }
   };
 
   const handleClaim = async () => {
@@ -346,6 +415,109 @@ export default function DoctorHome() {
                 {t('doctor:case.sample_transcript')}
               </p>
             </div>
+
+            {selectedCase.claimed_by === user?.id ? (
+              <form
+                onSubmit={(e) => void handleSubmitRx(e)}
+                data-testid="prescription-form"
+                className="space-y-3 rounded-panel border border-brand/40 bg-surface p-4"
+              >
+                <h3 className="text-base font-bold text-ink">{t('doctor:case.rx_title')}</h3>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="rx-body" className="text-sm font-medium text-ink">
+                    {t('doctor:case.rx_body_label')}
+                  </label>
+                  <textarea
+                    id="rx-body"
+                    rows={3}
+                    required
+                    minLength={3}
+                    value={rxBody}
+                    onChange={(e) => setRxBody(e.target.value)}
+                    data-testid="rx-body-input"
+                    className="rounded-input border border-line bg-paper p-2.5 text-sm text-ink"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="rx-test" className="text-sm font-medium text-ink">
+                      {t('doctor:case.rx_test_label')}
+                    </label>
+                    <select
+                      id="rx-test"
+                      value={rxTest}
+                      onChange={(e) => setRxTest(e.target.value)}
+                      data-testid="rx-test-input"
+                      className="min-h-[48px] rounded-input border border-line bg-paper px-3 py-2 text-sm text-ink"
+                    >
+                      <option value="">{t('doctor:case.rx_test_none')}</option>
+                      <option value="CBC">CBC (Complete Blood Count)</option>
+                      <option value="RBS">Random Blood Sugar</option>
+                      <option value="Urine">Urine Routine</option>
+                      <option value="Malaria RDT">Malaria RDT</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label htmlFor="rx-followup" className="text-sm font-medium text-ink">
+                      {t('doctor:case.rx_followup_label')}
+                    </label>
+                    <input
+                      id="rx-followup"
+                      type="date"
+                      value={rxFollowUp}
+                      onChange={(e) => setRxFollowUp(e.target.value)}
+                      data-testid="rx-followup-input"
+                      className="min-h-[48px] rounded-input border border-line bg-paper px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={rxSubmitting || rxBody.trim().length < 3}
+                  data-testid="rx-submit-btn"
+                  className="min-h-[48px] rounded-input bg-brand px-4 py-2 text-sm font-bold text-brand-ink disabled:opacity-50"
+                >
+                  {rxSubmitting ? t('doctor:case.rx_submitting') : t('doctor:case.rx_submit')}
+                </button>
+              </form>
+            ) : null}
+
+            {(selectedCase.prescriptions ?? []).map((pv) => (
+              <div
+                key={pv.id}
+                data-testid="submitted-prescription-card"
+                className="space-y-2 rounded-panel border border-triage-green/40 bg-surface p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-triage-green">
+                    {t('doctor:case.rx_submitted_title')} (v{pv.version_no})
+                  </h3>
+                  <span className="font-mono text-xs text-ink-soft" data-testid="rx-sha256">
+                    SHA-256: {pv.sha256.slice(0, 16)}…
+                  </span>
+                </div>
+                <pre className="whitespace-pre-wrap rounded-input border border-line bg-paper p-3 text-sm text-ink">
+                  {pv.body_text}
+                </pre>
+                <p className="text-xs text-ink-soft">
+                  {pv.footer_snapshot['doctor_name'] ?? ''} ·{' '}
+                  {pv.footer_snapshot['qualification'] ?? ''} · Reg:{' '}
+                  {pv.footer_snapshot['reg_number'] ?? ''}
+                </p>
+              </div>
+            ))}
+
+            {rxMessages ? (
+              <div
+                data-testid="rx-multilingual-messages"
+                className="space-y-2 rounded-panel border border-line bg-surface p-4 text-xs"
+              >
+                <div className="font-bold text-ink">{t('doctor:case.rx_draft_translation_note')}</div>
+                <pre className="whitespace-pre-wrap rounded-input bg-paper p-2">{rxMessages.rendered_en}</pre>
+                <pre className="whitespace-pre-wrap rounded-input bg-paper p-2">{rxMessages.rendered_hi}</pre>
+                <pre className="whitespace-pre-wrap rounded-input bg-paper p-2">{rxMessages.rendered_te}</pre>
+              </div>
+            ) : null}
           </section>
         ) : (
           <section className="space-y-3">

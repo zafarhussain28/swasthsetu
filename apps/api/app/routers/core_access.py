@@ -22,6 +22,7 @@ from app.models.episodes import CareEpisode, Intake, TriageResult, Vitals
 from app.models.governance import Policy
 from app.models.identity import User
 from app.models.patients import AccessGrant, Patient
+from app.models.treatment import Message, PrescriptionVersion, Task
 from app.policy.checks import (
     can_break_glass,
     can_list_patients,
@@ -233,6 +234,27 @@ def get_episode_detail(
         .all()
     )
     latest_triage = all_triage[0] if all_triage else None
+    all_prescriptions = (
+        db.execute(
+            select(PrescriptionVersion)
+            .where(PrescriptionVersion.episode_id == ep.id)
+            .order_by(PrescriptionVersion.version_no.desc())
+        )
+        .scalars()
+        .all()
+    )
+    all_tasks = (
+        db.execute(select(Task).where(Task.episode_id == ep.id).order_by(Task.created_at.asc()))
+        .scalars()
+        .all()
+    )
+    all_messages = (
+        db.execute(
+            select(Message).where(Message.episode_id == ep.id).order_by(Message.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
     db.commit()
 
     payload: dict[str, Any] = {
@@ -317,9 +339,44 @@ def get_episode_detail(
             }
             for tr in all_triage
         ],
-        "prescriptions": [],
-        "tasks": [],
-        "messages": [],
+        "prescriptions": [
+            {
+                "id": str(pv.id),
+                "version_no": pv.version_no,
+                "body_text": pv.body_text,
+                "sha256": pv.sha256,
+                "structured": pv.structured,
+                "footer_snapshot": pv.footer_snapshot,
+                "created_at": pv.created_at.isoformat(),
+            }
+            for pv in all_prescriptions
+        ],
+        "tasks": [
+            {
+                "id": str(tk.id),
+                "type": tk.type,
+                "owner_role": tk.owner_role,
+                "facility_id": str(tk.facility_id) if tk.facility_id else None,
+                "status": tk.status,
+                "due_at": tk.due_at.isoformat() if tk.due_at else None,
+                "evidence": tk.evidence,
+                "blocked_reason": tk.blocked_reason,
+            }
+            for tk in all_tasks
+        ],
+        "messages": [
+            {
+                "id": str(m.id),
+                "recipient": m.recipient,
+                "channel": m.channel,
+                "rendered_en": m.rendered_en,
+                "rendered_hi": m.rendered_hi,
+                "rendered_te": m.rendered_te,
+                "read_at": m.read_at.isoformat() if m.read_at else None,
+                "created_at": m.created_at.isoformat(),
+            }
+            for m in all_messages
+        ],
         "history": [],
         "next_step": None,
         "timeline_summary": [],

@@ -100,6 +100,33 @@ describe('S2 Doctor Dashboard', () => {
           ),
         );
       }
+      if (url.endsWith('/api/v1/episodes/ep-red-1/prescriptions') && init?.method === 'POST') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              prescription: {
+                id: 'rx-1',
+                version_no: 1,
+                body_text: 'Tab Paracetamol 500mg BD',
+                sha256: 'abc1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd',
+                footer_snapshot: {
+                  doctor_name: 'Dr. Arjun Rao',
+                  qualification: 'MBBS',
+                  reg_number: 'TGMC-DEMO-2019-4412',
+                },
+                created_at: '2026-12-05T10:35:00Z',
+              },
+              episode_status: 'emergency_transfer',
+              messages: {
+                rendered_en: '[Prototype — Draft translation, pending native review]\nTab Paracetamol 500mg BD',
+                rendered_hi: '[प्रोटोटाइप — मसौदा अनुवाद, मूल समीक्षा लंबित]\nTab Paracetamol 500mg BD',
+                rendered_te: '[ప్రోటోటाइప్ — డ్రాఫ్ట్ అనువాదం, స్థానిక సమీక్ష పెండింగ్‌లో ఉంది]\nTab Paracetamol 500mg BD',
+              },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
       return Promise.resolve(new Response('{}', { status: 404 }));
     });
 
@@ -147,6 +174,22 @@ describe('S2 Doctor Dashboard', () => {
       await Promise.resolve();
     });
     await waitFor(() => expect(screen.getByTestId('case-claimed-badge')).toBeInTheDocument());
+
+    // S3: Submit verbatim prescription + test + follow-up
+    await waitFor(() => expect(screen.getByTestId('prescription-form')).toBeInTheDocument());
+    fireEvent.change(screen.getByTestId('rx-body-input'), {
+      target: { value: 'Tab Paracetamol 500mg BD' },
+    });
+    fireEvent.change(screen.getByTestId('rx-test-input'), { target: { value: 'CBC' } });
+    fireEvent.change(screen.getByTestId('rx-followup-input'), { target: { value: '2026-12-08' } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('rx-submit-btn'));
+      await Promise.resolve();
+    });
+
+    await waitFor(() => expect(screen.getByTestId('submitted-prescription-card')).toBeInTheDocument());
+    expect(screen.getByTestId('rx-sha256')).toHaveTextContent('SHA-256: abc12345');
+    expect(screen.getByTestId('rx-multilingual-messages')).toHaveTextContent('Tab Paracetamol 500mg BD');
     expect(fetchSpy).toHaveBeenCalled();
   });
 });

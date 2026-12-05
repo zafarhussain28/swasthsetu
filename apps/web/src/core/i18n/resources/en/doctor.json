@@ -25,6 +25,15 @@
     "sample_transcript": "Patient reports difficulty breathing and chest discomfort since morning.",
     "allergies": "Allergies",
     "pregnant": "Pregnant",
-    "none": "None reported"
+    "none": "None reported",
+    "rx_title": "Write prescription & care plan",
+    "rx_body_label": "Prescription instructions (stored verbatim, never altered)",
+    "rx_test_label": "Structured lab test (optional)",
+    "rx_test_none": "None",
+    "rx_followup_label": "Follow-up date (optional)",
+    "rx_submit": "Sign & submit prescription",
+    "rx_submitting": "Submitting...",
+    "rx_submitted_title": "Immutable prescription submitted",
+    "rx_draft_translation_note": "Draft translation, pending native review"
   }
 }

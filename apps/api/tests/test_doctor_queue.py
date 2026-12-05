@@ -184,3 +184,51 @@ def test_doctor_queue_red_first_case_detail_claim_and_idor() -> None:
     d2_csrf = _login(d2_client, "doc2@demo.local", "DocPass@123")
     conflict = d2_client.post(f"/api/v1/episodes/{ep_g}/claim", headers={"X-CSRF-Token": d2_csrf})
     assert conflict.status_code == 409
+
+    # S3: Non-claimant/unrelated doctor cannot prescribe -> 404 (identical-404 masking)
+    rx_denied = d2_client.post(
+        f"/api/v1/episodes/{ep_g}/prescriptions",
+        json={"body_text": "Tab Paracetamol 500mg SOS"},
+        headers={"X-CSRF-Token": d2_csrf},
+    )
+    assert rx_denied.status_code == 404
+
+    # Claimant doctor submits verbatim prescription + test + follow-up date
+    import hashlib
+
+    raw_rx = "Tab Paracetamol 500mg BD x 3 days\nORS 1 sachet in 1L water\nReview if fever persists"
+    rx_res = d_client.post(
+        f"/api/v1/episodes/{ep_g}/prescriptions",
+        json={
+            "body_text": raw_rx,
+            "test_name": "CBC",
+            "follow_up_date": "2026-12-08",
+        },
+        headers={"X-CSRF-Token": d_csrf},
+    )
+    assert rx_res.status_code == 200, rx_res.text
+    rx_json = rx_res.json()
+    assert rx_json["episode_status"] == "care_plan"
+    assert rx_json["prescription"]["body_text"] == raw_rx
+    assert rx_json["prescription"]["sha256"] == hashlib.sha256(raw_rx.encode("utf-8")).hexdigest()
+    assert rx_json["prescription"]["footer_snapshot"]["reg_number"] == "TGMC-DEMO-2019-4412"
+    assert {t["type"] for t in rx_json["tasks"]} == {"get_test", "follow_up_visit"}
+
+    msgs = rx_json["messages"]
+    assert "Draft translation, pending native review" in msgs["rendered_en"]
+    assert "मसौदा अनुवाद, मूल समीक्षा लंबित" in msgs["rendered_hi"]
+    assert "డ్రాఫ్ట్ అనువాదం, స్థానిక సమీక్ష పెండింగ్‌లో ఉంది" in msgs["rendered_te"]
+    for lang_msg in (msgs["rendered_en"], msgs["rendered_hi"], msgs["rendered_te"]):
+        assert raw_rx in lang_msg
+
+    # Verify DB immutability trigger prevents UPDATE on prescription_versions
+    import pytest
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    with SessionLocal() as db, pytest.raises(DBAPIError):
+        db.execute(
+            text("UPDATE prescription_versions SET body_text = 'tampered' WHERE id = :id"),
+            {"id": rx_json["prescription"]["id"]},
+        )
+        db.commit()
