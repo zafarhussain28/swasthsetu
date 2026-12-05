@@ -203,7 +203,12 @@ export function EmergencyScreen({
     if (!triageResult) return [];
     return triageResult.reasons
       .slice(0, 3)
-      .map((r) => t(`triage:${r.reason_key}`, r.params as Record<string, string | number>));
+      .map((r) =>
+        t(
+          `triage:${r.reason_key.replace(/^triage\./, '')}`,
+          r.params as Record<string, string | number>,
+        ),
+      );
   }, [triageResult, t]);
 
   // Strict non-PHI share preview string (B6).

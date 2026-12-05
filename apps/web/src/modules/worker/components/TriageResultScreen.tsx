@@ -87,7 +87,10 @@ export function TriageResultScreen({
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink" data-testid="triage-reasons-list">
             {reasons.map((r) => (
               <li key={`${r.rule_id}-${r.reason_key}`} data-rule-id={r.rule_id}>
-                {t(`triage:${r.reason_key}`, r.params as Record<string, string | number>)}
+                {t(
+                  `triage:${r.reason_key.replace(/^triage\./, '')}`,
+                  r.params as Record<string, string | number>,
+                )}
               </li>
             ))}
           </ul>
