@@ -396,7 +396,12 @@ def _apply_single_event(
             )
 
         triage_data = payload.get("triage_result") or {}
-        level_raw = str(triage_data.get("level") or payload.get("level") or "GREEN")
+        level_raw = str(
+            triage_data.get("level")
+            or payload.get("level")
+            or payload.get("triage_level")
+            or "GREEN"
+        )
         level = (
             TriageLevel(level_raw)
             if level_raw in {"RED", "YELLOW", "GREEN"}
