@@ -317,7 +317,7 @@ def _apply_single_event(
         )
         return SyncEventResultOut(client_event_id=evt.client_event_id, status="applied")
 
-    if evt.type == "patient_consent":
+    if evt.type in {"patient_consent", "consent_recorded"}:
         patient_id = _to_uuid(str(payload.get("client_patient_id") or evt.entity_id))
         p_ctx = load_patient_context(db, patient_id=patient_id, actor=actor)
         decision = can_submit_sync_event(actor, p_ctx)
@@ -538,6 +538,27 @@ def _apply_single_event(
         )
 
     # Other episode events (emergency_transfer, confirm_arrival, emergency_false_alarm, etc.)
+    if evt.type not in {
+        "emergency_transfer",
+        "emergency_triggered",
+        "manual_emergency",
+        "confirm_arrival",
+        "emergency_false_alarm",
+        "emergency_linked_patient",
+    }:
+        write_audit_event(
+            db,
+            actor_id=actor.user_id,
+            actor_role=actor.role,
+            action=f"sync:{evt.type}",
+            object_type="sync_event",
+            object_id=evt.entity_id,
+            outcome="allowed",
+            rule_id="policy.sync.auxiliary",
+            ip_hash=ip_h,
+        )
+        return SyncEventResultOut(client_event_id=evt.client_event_id, status="applied")
+
     raw_pt_id = payload.get("client_patient_id")
     if existing_ep is None and not raw_pt_id:
         return SyncEventResultOut(
