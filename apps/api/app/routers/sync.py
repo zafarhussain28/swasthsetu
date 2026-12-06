@@ -172,9 +172,16 @@ def sync_push(
     ).scalar_one_or_none()
     default_doc_id = _pick_default_doctor(db, worker_prof.phc_id if worker_prof else None)
 
+    def _event_phase(evt: SyncEventIn) -> int:
+        if evt.type == "patient_registered":
+            return 0
+        if evt.type in {"patient_consent", "consent_recorded"}:
+            return 1
+        return 2
+
     ordered = sorted(
         enumerate(body.events),
-        key=lambda item: (item[1].priority, item[1].device_time, item[0]),
+        key=lambda item: (_event_phase(item[1]), item[1].priority, item[1].device_time, item[0]),
     )
 
     results_by_idx: dict[int, SyncEventResultOut] = {}
