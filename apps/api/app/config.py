@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://swasthsetu:swasthsetu_dev@localhost:5432/swasthsetu"
     app_env: Literal["development", "test", "production"] = "development"
+    demo_mode: bool = False
     log_level: str = "INFO"
 
     jwt_secret: str = "CHANGE_ME_LOCAL_DEV_SECRET_AT_LEAST_32_CHARS"

@@ -171,58 +171,60 @@ export default function AdminHome() {
           </section>
         ) : null}
 
-        <section className="space-y-3 rounded-panel border border-line bg-surface p-5">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-brand" aria-hidden="true" />
-            <h2 className="text-base font-bold text-ink">{t('admin:console.verify_title')}</h2>
-          </div>
+        {import.meta.env.VITE_DEMO_MODE === 'true' ? (
+          <section className="space-y-3 rounded-panel border border-line bg-surface p-5">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-brand" aria-hidden="true" />
+              <h2 className="text-base font-bold text-ink">{t('admin:console.verify_title')}</h2>
+            </div>
 
-          <form onSubmit={(e) => void handleVerify(e)} className="grid gap-3 sm:grid-cols-3">
-            <FormField
-              id="reg-number"
-              label={t('admin:console.reg_number')}
-              type="text"
-              value={regNumber}
-              onChange={(e) => setRegNumber(e.target.value)}
-            />
-            <FormField
-              id="state-council"
-              label={t('admin:console.state_council')}
-              type="text"
-              value={stateCouncil}
-              onChange={(e) => setStateCouncil(e.target.value)}
-            />
-            <div className="flex items-end">
-              <button
-                type="submit"
-                data-testid="verify-doctor-mock-btn"
-                className="min-h-[44px] w-full rounded-input bg-brand px-4 py-2 text-sm font-bold text-brand-ink"
+            <form onSubmit={(e) => void handleVerify(e)} className="grid gap-3 sm:grid-cols-3">
+              <FormField
+                id="reg-number"
+                label={t('admin:console.reg_number')}
+                type="text"
+                value={regNumber}
+                onChange={(e) => setRegNumber(e.target.value)}
+              />
+              <FormField
+                id="state-council"
+                label={t('admin:console.state_council')}
+                type="text"
+                value={stateCouncil}
+                onChange={(e) => setStateCouncil(e.target.value)}
+              />
+              <div className="flex items-end">
+                <button
+                  type="submit"
+                  data-testid="verify-doctor-mock-btn"
+                  className="min-h-[44px] w-full rounded-input bg-brand px-4 py-2 text-sm font-bold text-brand-ink"
+                >
+                  {t('admin:console.verify_btn')}
+                </button>
+              </div>
+            </form>
+
+            {verifyResult ? (
+              <div
+                data-testid="verify-doctor-result"
+                className="rounded-input border border-triage-green bg-paper p-3 text-sm"
               >
-                {t('admin:console.verify_btn')}
-              </button>
-            </div>
-          </form>
-
-          {verifyResult ? (
-            <div
-              data-testid="verify-doctor-result"
-              className="rounded-input border border-triage-green bg-paper p-3 text-sm"
-            >
-              <div className="text-xs font-semibold text-ink-soft">
-                {verifyResult.prototype_label}
+                <div className="text-xs font-semibold text-ink-soft">
+                  {verifyResult.prototype_label}
+                </div>
+                <div className="mt-1 font-bold text-ink">
+                  {t('admin:console.decision_label', {
+                    decision: verifyResult.decision,
+                    rule: verifyResult.rule_id,
+                  })}
+                </div>
+                {verifyResult.matched_name ? (
+                  <div className="text-xs text-ink-soft">{verifyResult.matched_name}</div>
+                ) : null}
               </div>
-              <div className="mt-1 font-bold text-ink">
-                {t('admin:console.decision_label', {
-                  decision: verifyResult.decision,
-                  rule: verifyResult.rule_id,
-                })}
-              </div>
-              {verifyResult.matched_name ? (
-                <div className="text-xs text-ink-soft">{verifyResult.matched_name}</div>
-              ) : null}
-            </div>
-          ) : null}
-        </section>
+            ) : null}
+          </section>
+        ) : null}
       </main>
     </div>
   );

@@ -1,6 +1,5 @@
 """Admin aggregates and mock doctor verification endpoints (S6)."""
 
-import os
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
@@ -108,6 +107,8 @@ def verify_doctor_mock(
         object_id=body.registration_number.strip(),
         ip_hash=_ip_hash(request),
     )
+    if not get_settings().demo_mode:
+        raise AppError("DEMO_ONLY", "errors.policy_denied", status_code=403)
 
     reg = body.registration_number.strip().upper()
     council = body.state_council.strip().upper()
@@ -158,8 +159,7 @@ def admin_reset_demo(
         object_id="reset",
         ip_hash=_ip_hash(request),
     )
-    settings = get_settings()
-    if os.getenv("DEMO_MODE") != "true" and settings.app_env != "development":
+    if not get_settings().demo_mode:
         raise AppError("DEMO_ONLY", "errors.policy_denied", status_code=403)
 
     seed_demo_data(db, reset=True)

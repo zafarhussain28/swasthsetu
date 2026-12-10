@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.cookies import get_current_user, require_csrf
 from app.auth.passwords import hash_token
+from app.config import get_settings
 from app.db import get_db
 from app.episodes.service import record_data_event
 from app.errors import AppError
@@ -538,6 +539,8 @@ def simulate_missed_followup(
         object_id=str(episode_id),
         ip_hash=_ip_hash(request),
     )
+    if not get_settings().demo_mode:
+        raise AppError("DEMO_ONLY", "errors.policy_denied", status_code=403)
     ep = db.execute(select(CareEpisode).where(CareEpisode.id == episode_id)).scalar_one()
     pt = db.execute(select(Patient).where(Patient.id == ep.patient_id)).scalar_one()
     now = datetime.now(UTC)

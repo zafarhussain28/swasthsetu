@@ -6,7 +6,9 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
+from pytest import MonkeyPatch
 
+from app.config import get_settings
 from app.db import SessionLocal
 from app.main import app
 from app.seed_demo import DEMO_ACCOUNTS, seed_demo_data
@@ -18,7 +20,11 @@ def _login(client: TestClient, email: str, password: str) -> str:
     return str(res.json()["csrf_token"])
 
 
-def test_patient_recovers_unavailable_lab_completes_task_and_worker_simulates_followup() -> None:
+def test_patient_recovers_unavailable_lab_completes_task_and_worker_simulates_followup(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEMO_MODE", "false")
+    get_settings.cache_clear()
     with SessionLocal() as db:
         ids = seed_demo_data(db, reset=True)
         patient_id = ids["patient_id"]
@@ -128,6 +134,18 @@ def test_patient_recovers_unavailable_lab_completes_task_and_worker_simulates_fo
     assert wt_before.status_code == 200
     assert len(wt_before.json()["episodes"]) >= 1
 
+    # With DEMO_MODE=false, simulate-missed-followup returns 403
+    assert (
+        w_client.post(
+            f"/api/v1/episodes/{ep_id}/simulate-missed-followup",
+            headers={"X-CSRF-Token": w_csrf},
+        ).status_code
+        == 403
+    )
+
+    monkeypatch.setenv("DEMO_MODE", "true")
+    get_settings.cache_clear()
+
     sim_res = w_client.post(
         f"/api/v1/episodes/{ep_id}/simulate-missed-followup",
         headers={"X-CSRF-Token": w_csrf},
@@ -135,3 +153,4 @@ def test_patient_recovers_unavailable_lab_completes_task_and_worker_simulates_fo
     assert sim_res.status_code == 200, sim_res.text
     assert sim_res.json()["task"]["type"] == "visit_patient"
     assert sim_res.json()["task"]["status"] == "open"
+    get_settings.cache_clear()

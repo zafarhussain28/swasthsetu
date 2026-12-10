@@ -699,14 +699,16 @@ export default function WorkerHome() {
                     <span className="font-semibold text-ink">
                       {ep.patient_name} · {ep.status}
                     </span>
-                    <button
-                      type="button"
-                      data-testid="simulate-missed-followup-btn"
-                      onClick={() => void handleSimulateMissedFollowup(ep.episode_id)}
-                      className="min-h-[40px] rounded-input border border-triage-yellow bg-triage-yellow-bg px-3 py-1.5 text-xs font-bold text-triage-yellow"
-                    >
-                      {t('worker:tasks.simulate_missed_followup')}
-                    </button>
+                    {import.meta.env.VITE_DEMO_MODE === 'true' ? (
+                      <button
+                        type="button"
+                        data-testid="simulate-missed-followup-btn"
+                        onClick={() => void handleSimulateMissedFollowup(ep.episode_id)}
+                        className="min-h-[40px] rounded-input border border-triage-yellow bg-triage-yellow-bg px-3 py-1.5 text-xs font-bold text-triage-yellow"
+                      >
+                        {t('worker:tasks.simulate_missed_followup')}
+                      </button>
+                    ) : null}
                   </div>
                 ))}
               </div>

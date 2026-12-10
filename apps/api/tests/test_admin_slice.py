@@ -6,8 +6,10 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
+from pytest import MonkeyPatch
 from sqlalchemy import select
 
+from app.config import get_settings
 from app.db import SessionLocal
 from app.main import app
 from app.models.governance import AuditEvent
@@ -20,7 +22,11 @@ def _login(client: TestClient, email: str, password: str) -> str:
     return str(res.json()["csrf_token"])
 
 
-def test_admin_summary_no_phi_and_mock_doctor_verification_audited() -> None:
+def test_admin_summary_no_phi_and_mock_doctor_verification_audited(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEMO_MODE", "false")
+    get_settings.cache_clear()
     with SessionLocal() as db:
         ids = seed_demo_data(db, reset=True)
         patient_id = ids["patient_id"]
@@ -85,6 +91,23 @@ def test_admin_summary_no_phi_and_mock_doctor_verification_audited() -> None:
     assert "Prototype" in body["prototype_label"]
     assert "Sunita" not in sum_res.text
 
+    # With DEMO_MODE=false (default), mock verify and reset-demo return 403
+    assert (
+        a_client.post(
+            "/api/v1/admin/verify-doctor-mock",
+            json={"registration_number": "TSMC-DEMO-2026", "state_council": "TSMC"},
+            headers={"X-CSRF-Token": a_csrf},
+        ).status_code
+        == 403
+    )
+    assert (
+        a_client.post("/api/v1/admin/reset-demo", headers={"X-CSRF-Token": a_csrf}).status_code
+        == 403
+    )
+
+    monkeypatch.setenv("DEMO_MODE", "true")
+    get_settings.cache_clear()
+
     # Admin runs mock doctor verification -> automatic decision + rule_id + audit row
     ver_res = a_client.post(
         "/api/v1/admin/verify-doctor-mock",
@@ -114,3 +137,4 @@ def test_admin_summary_no_phi_and_mock_doctor_verification_audited() -> None:
     assert reset_res.status_code == 200, reset_res.text
     assert reset_res.json()["status"] == "reset"
     assert a_client.get("/api/v1/admin/summary").json()["episodes_total"] == 0
+    get_settings.cache_clear()

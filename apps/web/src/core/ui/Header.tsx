@@ -38,9 +38,19 @@ export function Header({
   }, []);
 
   const currentLang = (i18n.language as SupportedLang) || 'en';
+  const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 
   return (
     <header className="border-b border-line bg-surface">
+      {isDemoMode ? (
+        <div
+          role="status"
+          data-testid="header-demo-ribbon"
+          className="bg-triage-yellow-bg px-4 py-1 text-center text-xs font-bold text-triage-yellow border-b border-triage-yellow/30"
+        >
+          {t('demo.ribbon')}
+        </div>
+      ) : null}
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="text-xl font-bold text-brand">{t('app.name')}</span>

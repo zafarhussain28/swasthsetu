@@ -8,10 +8,12 @@ import AdminHome from '../src/modules/admin/AdminHome';
 
 describe('S6 Admin Aggregates & Mock Doctor Verification', () => {
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
-  it('renders counts by level, care-completion rate, and mock doctor verification result', async () => {
+  it('renders counts by level, care-completion rate, and mock doctor verification result in demo mode', async () => {
+    vi.stubEnv('VITE_DEMO_MODE', 'true');
     vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
       if (url.endsWith('/api/v1/admin/summary')) {
